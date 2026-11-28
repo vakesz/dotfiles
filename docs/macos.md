@@ -37,7 +37,7 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 
 ## Spotlight
 
-`scripts/platform/macos-spotlight.sh` (`make macos-spotlight`) puts high-churn dev paths on the Search Privacy list, because macOS 27 ignores `.metadata_never_index` marker files. The list lives in a root-only plist, so your terminal needs Full Disk Access. If an entry doesn't survive the Spotlight restart, the script opens System Settings so you can add it there. Once the list is updated, it rebuilds the index for both `/` and `/System/Volumes/Data`, where the home folder lives, so already-indexed items drop out.
+`scripts/platform/macos-spotlight.sh` (`make macos-spotlight`) puts high-churn dev paths and all of `~/Library` on the Search Privacy list, because macOS 27 ignores `.metadata_never_index` marker files. The list lives in a root-only plist, so your terminal needs Full Disk Access. If an entry doesn't survive the Spotlight restart, the script opens System Settings so you can add it there. Once the list is updated, it rebuilds the index for both `/` and `/System/Volumes/Data`, where the home folder lives, so already-indexed items drop out.
 
 ## Office tweaks
 
@@ -49,14 +49,14 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 
 ## Doctor
 
-`make doctor` on macOS also checks the Brewfile, system tooling, macOS defaults drift, security (FileVault, SIP, Gatekeeper, auto-login, Remote Management, the firewall signed-software allowlist, sharing, update checks), Filesystems (FUSE-T and Omnimount) and Spotlight indexing. In CI only `--only stow` runs: FileVault is off on a hosted runner and the Brewfile commands aren't installed.
+`make doctor` on macOS also checks the Brewfile, system tooling, macOS defaults drift, the Rust install, security (FileVault, SIP, Gatekeeper, auto-login, Remote Management, the firewall signed-software allowlist, sharing, update checks), Filesystems (FUSE-T and Omnimount) and Spotlight indexing. In CI only `--only stow` runs: FileVault is off on a hosted runner and the Brewfile commands aren't installed.
 
 ## Toolchains
 
 - **Homebrew**: Mac App Store apps need a signed-in account.
 - **JavaScript**: pnpm's global binaries go in `$PNPM_HOME/bin`; formatters and linters stay project-local. `PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false` makes the shell always run Homebrew's pnpm, instead of downloading the version a project's `packageManager` field pins.
-- **Rust**: Homebrew's rustup is the only Rust install. Its wrappers go on `PATH` ahead of `~/.cargo/bin` in every shell, so `cargo` and `rustc` stay brew-managed instead of going through rustup proxies. Toolchains live in rustup's default `~/.rustup` so [GUI apps](#gui-app-path) find them too. `macos.sh` offers the stable toolchain. ccache's compiler wrappers are on the interactive `PATH`.
+- **Rust**: Homebrew's `rustup` is the only Rust install. Brew installs and upgrades rustup itself (its build can't self-update), and rustup manages the toolchains, so `rust-toolchain.toml` pins and extra targets work. The formula is keg-only and stays unlinked: its proxies in `$(brew --prefix)/opt/rustup/bin` go on `PATH` ahead of `~/.cargo/bin` in every shell. Don't also install the `rust` formula or a rustup.rs copy; `make doctor` fails if either is present. Toolchains live in rustup's default `~/.rustup` so [GUI apps](#gui-app-path) find them too. `macos.sh` offers the stable toolchain, and topgrade updates it. ccache's compiler wrappers are on the interactive `PATH`.
 - **Python**: `uv` manages versions, environments and tools. Homebrew also provides `ruff`.
 - **Keg-only formulae**: `rc.d/20-path.zsh` adds `curl`, GNU `make`, Ruby, `flex` and `bison` just ahead of Homebrew's bin. GNU coreutils is only available with its `g` prefix, because the unprefixed commands break GMP builds. LLVM stays off `PATH` so `clang` is Apple's; only `dlltool` is linked into `$XDG_BIN_HOME`.
-- **Updates** go through `topgrade`. Homebrew updates apps and runtimes, including self-updating apps (greedy casks). Topgrade handles the rest: tldr pages, editor and `gh` extensions, global skills, git repos, macOS and firmware.
+- **Updates** go through `topgrade`. Homebrew runs first, from `[pre_commands]` (topgrade has no step order), and updates apps and runtimes, including self-updating apps (greedy casks). Every later step then runs the freshly upgraded tool. Topgrade handles the rest: tldr pages, editor and `gh` extensions, global skills, git repos, macOS and firmware.
 - **Xcode** is installed separately so any build works (stable, beta or a direct download). `macos.sh` runs its first-launch setup.

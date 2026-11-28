@@ -234,6 +234,53 @@ check_macos_defaults() {
     return 0
 }
 
+# Homebrew's rustup is the only Rust install: its proxies must be what cargo
+# and rustc resolve to, and neither the `rust` formula nor a rustup.rs install
+# may sit beside it.
+check_macos_rust() {
+    local proxies="" name resolved
+
+    section "Rust"
+
+    macos_brew_prefix || {
+        fail "Homebrew prefix unavailable; cannot check Rust"
+        return 0
+    }
+    proxies="$MACOS_BREW_PREFIX/opt/rustup/bin"
+    if [[ ! -x "$proxies/rustup" ]]; then
+        fail "Homebrew rustup is not installed (brew install rustup)"
+        return 0
+    fi
+
+    for name in rustup cargo rustc; do
+        resolved="$(command -v "$name" 2>/dev/null)" || resolved=""
+        verify "$name resolves to Homebrew rustup" \
+            "$name resolves to ${resolved:-nothing}, expected $proxies/$name" \
+            fail test "$resolved" = "$proxies/$name"
+    done
+
+    if [[ -d "$MACOS_BREW_PREFIX/Cellar/rust" ]]; then
+        fail "Homebrew rust formula installed beside rustup (brew uninstall rust)"
+    else
+        pass "Homebrew rust formula not installed"
+    fi
+    # A rustup.rs install puts rustup and its proxies in ~/.cargo/bin.
+    if [[ -e "$HOME/.cargo/bin/rustup" || -e "$HOME/.cargo/bin/cargo" ]]; then
+        fail "rustup.rs install found in ~/.cargo/bin (run: ~/.cargo/bin/rustup self uninstall)"
+    else
+        pass "no rustup.rs install in ~/.cargo/bin"
+    fi
+    if [[ -L "$MACOS_BREW_PREFIX/bin/rustup" ]]; then
+        soft_warn "keg-only rustup is linked into $MACOS_BREW_PREFIX/bin (brew unlink rustup)"
+    else
+        pass "keg-only rustup is not linked"
+    fi
+
+    verify "rustup has a default toolchain" \
+        "rustup has no default toolchain (run scripts/platform/macos.sh)" \
+        soft_warn quietly "$proxies/rustup" default
+}
+
 # Report only. macos-hardening.sh can fix most of these; SIP can only be
 # changed from Recovery, and sharing from System Settings > General > Sharing.
 check_macos_security() {
@@ -464,6 +511,7 @@ main() {
         check_brewfile
         check_macos_tooling
         check_macos_defaults
+        check_macos_rust
         check_macos_filesystems
         check_macos_security
         check_macos_spotlight

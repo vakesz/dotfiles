@@ -132,6 +132,7 @@ cask "citrix-workspace"
 cask "hiddenbar"
 cask "niklasravnsborg/tap/hidenotch"
 cask "linearmouse"
+cask "lulu"
 brew "mole"
 cask "tailscale-app"
 

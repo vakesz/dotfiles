@@ -123,9 +123,10 @@ export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 # entries put in front move there, appended ones keep their place (path is -U).
 _dotfiles_base_path() {
   local -a tools brew android
-  # $XDG_BIN_HOME wins over everything. Homebrew's rustup wrappers come before
+  # $XDG_BIN_HOME wins over everything. Homebrew's rustup proxies come before
   # ~/.cargo/bin, which only holds `cargo install`ed binaries, so cargo and
-  # rustc stay brew-managed even if a rustup.rs install drops proxies there.
+  # rustc always go through brew's rustup, even if a rustup.rs install or the
+  # `rust` formula puts its own copies elsewhere on PATH.
   # Rust keeps rustup's default homes (~/.rustup, ~/.cargo) instead of XDG
   # ones: GUI apps don't get this file's variables, only its PATH (see
   # docs/macos.md), and would otherwise look for toolchains in ~/.rustup.

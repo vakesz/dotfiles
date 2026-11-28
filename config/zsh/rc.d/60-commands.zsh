@@ -25,6 +25,12 @@ alias gp='git push'
 
 # Everything below depends on optional tools.
 
+# Homebrew's sdkmanager ignores $ANDROID_HOME and manages an empty SDK inside
+# its own cask, so point it at the real one.
+if (( $+commands[sdkmanager] )) && [[ -n "${ANDROID_HOME:-}" ]]; then
+  sdkmanager() { command sdkmanager --sdk_root="$ANDROID_HOME" "$@"; }
+fi
+
 # Search with ripgrep, pick a match in fzf, and open it in $EDITOR at that line.
 if (( $+commands[rg] && $+commands[fzf] )); then
   rgf() {

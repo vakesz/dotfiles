@@ -45,38 +45,23 @@ MACFUSE_FS="/Library/Filesystems/macfuse.fs"
 OMNIMOUNT_APP="/Applications/Omnimount.app"
 readonly FUSE_T_CASK FUSE_T_LIB MACFUSE_FS OMNIMOUNT_APP
 
-# High-churn dev paths to keep out of Spotlight, one per line. Callers set the
-# XDG variables first. Only paths that exist are excluded.
+# Paths to keep out of Spotlight, one per line: high-churn dev folders and
+# ~/Library, which holds app data, not things to search. Callers set the XDG
+# variables first. Only paths that exist are excluded.
 macos_spotlight_exclusion_paths() {
     printf '%s\n' \
         "$HOME/projects" \
+        "$HOME/Library" \
         "$XDG_CACHE_HOME" \
-        "$XDG_DATA_HOME/gradle" \
-        "$XDG_DATA_HOME/pnpm" \
-        "$XDG_DATA_HOME/android" \
+        "$XDG_DATA_HOME" \
+        "$HOME/.android" \
         "$HOME/.t3" \
         "$HOME/.codex" \
-        "${ANDROID_HOME:-$HOME/Library/Android/sdk}" \
-        "$HOME/Library/Caches" \
-        "$HOME/Library/Developer/CoreSimulator" \
-        "$HOME/Library/Developer/Xcode/DerivedData" \
-        "$HOME/Library/Application Support/Code" \
-        "$HOME/Library/Application Support/Codex" \
-        "$HOME/Library/Application Support/t3code-v2" \
-        "$HOME/Library/Python" \
-        "$HOME/Library/Application Support/Firefox" \
-        "$HOME/Library/Containers/com.microsoft.teams2" \
-        "$HOME/Library/Group Containers/UBF8T346G9.Office" \
-        "$HOME/Library/Containers/com.microsoft.Excel" \
-        "$HOME/Library/Containers/com.microsoft.Outlook" \
-        "$HOME/Library/Containers/com.microsoft.Powerpoint" \
-        "$HOME/Library/Containers/com.microsoft.Word" \
-        "$HOME/Library/Containers/com.microsoft.teams2.agent" \
-        "$HOME/Library/Group Containers/UBF8T346G9.com.microsoft.teams" \
-        "$HOME/Library/Containers/com.microsoft.entrabroker.BrokerApp" \
-        "$HOME/Library/Containers/net.whatsapp.WhatsApp" \
-        "$HOME/Library/Containers/net.whatsapp.WhatsApp.ServiceExtension" \
-        "$HOME/Library/Application Support/com.colliderli.iina"
+        "$HOME/.cursor" \
+        "$HOME/.claude" \
+        "$HOME/.rustup" \
+        "$HOME/.config" \
+        "${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 }
 
 # Every item Spotlight has indexed under $HOME, one path per line. Scoping
@@ -212,7 +197,10 @@ macos_sip_enabled() {
 macos_automatic_security_updates_enabled() {
     local domain="/Library/Preferences/com.apple.SoftwareUpdate" key=""
 
-    for key in AutomaticCheckEnabled AutomaticDownload ConfigDataInstall CriticalUpdateInstall; do
+    # AutomaticCheckEnabled is often absent, which means the default (on), so
+    # ask softwareupdate itself about checking.
+    softwareupdate --schedule 2>/dev/null | grep -q 'turned on' || return 1
+    for key in AutomaticDownload ConfigDataInstall CriticalUpdateInstall; do
         [[ "$(defaults read "$domain" "$key" 2>/dev/null)" == "1" ]] || return 1
     done
 }
