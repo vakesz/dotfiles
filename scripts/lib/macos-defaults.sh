@@ -83,8 +83,9 @@ macos_defaults_rows() {
         "user|com.apple.tips|CloudKitSyncingEnabled|bool|false"
         "user|com.apple.tips|NotificationsEnabled|bool|false"
 
-        # Siri stays on, without the menu bar icon or "Hey Siri".
-        "user|com.apple.assistant.support|Assistant Enabled|bool|true"
+        # Siri off, with no menu bar icon and no "Hey Siri". Apple Intelligence
+        # has no supported defaults key; turn it off in System Settings.
+        "user|com.apple.assistant.support|Assistant Enabled|bool|false"
         "user|com.apple.Siri|StatusMenuVisible|bool|false"
         "user|com.apple.Siri|VoiceTriggerUserEnabled|bool|false"
 
