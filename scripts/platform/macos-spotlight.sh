@@ -51,7 +51,7 @@ configure_spotlight_exclusions() {
 
     info "Adding high-churn dev paths to the Spotlight Privacy list..."
     sudo -v
-    mkdir -p -- "$XDG_CACHE_HOME"
+    mkdir -p -- "$HOME/.cache"
 
     if ! sudo plutil -p "$MACOS_SPOTLIGHT_CONFIG" >/dev/null 2>&1; then
         warn "Cannot read $MACOS_SPOTLIGHT_CONFIG"
@@ -104,7 +104,6 @@ configure_spotlight_exclusions() {
 
 main() {
     require_platform macos
-    set_xdg_environment_defaults
 
     offer_if_missing "Add high-churn dev paths to the Spotlight Privacy list?" spotlight_exclusions_applied configure_spotlight_exclusions "Spotlight Privacy list already complete"
 }

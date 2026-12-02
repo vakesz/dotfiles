@@ -1,6 +1,6 @@
 # Completion
 
-export ZSH_COMPDUMP="$XDG_CACHE_HOME/zsh/.zcompdump"
+export ZSH_COMPDUMP="$HOME/.cache/zsh/.zcompdump"
 
 # Homebrew's completions. The system zsh only searches
 # /usr/local/share/zsh/site-functions, which misses /opt/homebrew and Linuxbrew.
@@ -51,9 +51,9 @@ zstyle ':completion:*:cd:*' tag-order local-directories directory-stack path-dir
 zstyle ':completion:*:*:cd:*' ignore-parents parent pwd
 zstyle ':completion:*' squeeze-slashes true
 # Completion caching writes on first use, so only enable it when it can.
-if _dotfiles_writable_dir "$XDG_CACHE_HOME/zsh"; then
+if _dotfiles_writable_dir "$HOME/.cache/zsh"; then
   zstyle ':completion:*' use-cache on
-  zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/completion-cache"
+  zstyle ':completion:*' cache-path "$HOME/.cache/zsh/completion-cache"
 fi
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*:descriptions' format '[%d]'

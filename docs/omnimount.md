@@ -12,10 +12,11 @@ When `/Applications/Omnimount.app` has a stapled notarization ticket, the script
 
 A source build runs only when that notarized app is absent. It:
 
-- checks out Omnimount v0.4.8 and applies `assets/macos/omnimount-build.patch`, which builds for this Mac's architecture, including under Rosetta, and fixes the Swift concurrency warnings. Upstream messages are left unchanged
+- checks out Omnimount v0.4.9 and applies `assets/macos/omnimount-build.patch`, which builds for this Mac's architecture, including under Rosetta, and fixes the Swift concurrency warnings. Upstream messages are left unchanged
+- the same patch also adapts the fuse2fs configure step to FUSE-T 1.2.9's header and library layout, which has no top-level `fuse.h` and no `libfuse`
 - downloads e2fsprogs 1.47.3 and ntfs-3g 2026.7.7, checks their sha256, and hands those trees to the build
-- records the revision, architecture, FUSE-T version and signing identity in `$XDG_STATE_HOME/omnimount/build.stamp`, and builds again when one of those no longer matches. Only source builds write this stamp; linking the notarized app removes it
-- writes `$XDG_STATE_HOME/omnimount/build.log`, removes the build tree afterwards, and keeps the tree when `OMNIMOUNT_KEEP=1`
+- records the revision, architecture, FUSE-T version and signing identity in `~/Library/Application Support/omnimount/build.stamp`, and builds again when one of those no longer matches. Only source builds write this stamp; linking the notarized app removes it
+- writes `~/Library/Application Support/omnimount/build.log`, removes the build tree afterwards, and keeps the tree when `OMNIMOUNT_KEEP=1`
 - stops if Omnimount or its helper is running, because the install replaces `/Applications/Omnimount.app`
 
 `OMNIMOUNT_REBUILD=1` forces another pass. With a notarized app, that pass only refreshes the symlinks. Quit Omnimount first when the pass will compile.

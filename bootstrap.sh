@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Link the dotfiles into $HOME and the XDG directories with stow. On a fresh
+# Link the dotfiles into $HOME and ~/.config with stow. On a fresh
 # Mac this runs under /bin/bash before Homebrew (and its bash 5) exists, so keep
 # it, and the scripts/lib files it sources, bash 3.2 compatible.
 
@@ -14,7 +14,7 @@ ADOPT=0
 SKIP_PREFLIGHT=0
 
 # --no-folding links files individually so a later *.local.zsh lands in
-# $XDG_CONFIG_HOME, never inside the repo working tree. The packages have no
+# ~/.config, never inside the repo working tree. The packages have no
 # .stow-local-ignore on purpose: a local ignore file replaces stow's built-in
 # defaults (README, .git, ...), while --ignore adds to them.
 # stow anchors each --ignore at the end of the package-relative path only, so
@@ -40,8 +40,8 @@ Usage: ./$SCRIPT_NAME [--adopt] [--skip-preflight]
 
 On macOS, first ensures the Xcode Command Line Tools, Homebrew, and the
 Brewfile packages are present. Then stows ./home into \$HOME, ./config (and
-./config-macos on macOS) into \$XDG_CONFIG_HOME and ./data into
-\$XDG_DATA_HOME, and offers to run the matching platform setup script.
+./config-macos on macOS) into ~/.config, and offers to run the matching
+platform setup script.
 
 Options:
   --adopt           Import existing files into the repo with 'stow --adopt'
@@ -143,7 +143,7 @@ stow_packages() {
         assert_stow_targets_clean
     fi
 
-    # ensure_xdg_runtime_directories already created every target.
+    # ensure_runtime_directories already created every target.
     while IFS=$'\t' read -r package target; do
         info "Stowing $package/ into $target"
         stow "${stow_args[@]}" -t "$target" "$package"
@@ -182,12 +182,11 @@ maybe_run_platform_setup() {
 
 main() {
     parse_args "$@"
-    set_xdg_environment_defaults
 
     info "Dotfiles bootstrap"
 
     maybe_run_preflight
-    ensure_xdg_runtime_directories
+    ensure_runtime_directories
     require_stow
     confirm_adopt
     stow_packages

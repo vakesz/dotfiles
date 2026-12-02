@@ -1,6 +1,6 @@
 # Dotfiles
 
-My dotfiles for macOS, with Linux and WSL support. GNU Stow links `home/` into `$HOME`, `config/` (and `config-macos/` on macOS) into `$XDG_CONFIG_HOME`, and `data/` into `$XDG_DATA_HOME`.
+My dotfiles for macOS, with Linux and WSL support. GNU Stow links `home/` into `$HOME`, `config/` (and `config-macos/` on macOS) into `~/.config`.
 
 The repo is public and the stowed files are symlinks into it, so a tool that writes to one (`git config --global`, Gradle, Claude Code settings, ssh) writes into git. Keep secrets and machine-specific values in the `*.local` files listed under [Machine-local overrides](#machine-local-overrides).
 
@@ -29,8 +29,7 @@ If the repo is already cloned, run `./bootstrap.sh` directly. After pulling, rer
 ## Layout
 
 - `home/`: stowed into `$HOME`. Only files that must live directly there: `.zshenv`, `.ssh/config` and `.claude/` (CLAUDE.md, settings.json with deny rules, agents).
-- `config/`: stowed into `$XDG_CONFIG_HOME`. `config-macos/` is the macOS-only part.
-- `data/`: stowed into `$XDG_DATA_HOME`.
+- `config/`: stowed into `~/.config`. `config-macos/` is the macOS-only part.
 - `scripts/`: `doctor.sh`, the repo checks, shared libraries in `lib/` and platform setup in `platform/`.
 - `assets/`: files the macOS setup uses. They are not stowed.
 - `docs/`: longer notes: [macOS](docs/macos.md), [Linux / WSL](docs/linux.md), [Omnimount](docs/omnimount.md).
@@ -53,23 +52,24 @@ Shell policy: `install.sh`, `bootstrap.sh` and `scripts/lib` must stay compatibl
 
 ## What's configured
 
-- `config/zsh/.zshenv`: XDG directories, `ZDOTDIR`, `EDITOR`, `VISUAL`, `HOMEBREW_NO_*`, tool locations (Go, Rust, uv, pnpm, ccache, Gradle, Android SDK) and the `PATH` every shell gets, in this order: `~/.local/bin`, rustup wrappers, cargo/uv/go/gem/composer bins, pnpm, Homebrew. Missing directories are skipped. There is no cached `brew shellenv`. On macOS `JAVA_HOME` is JDK 17: the JDK folders first, then Homebrew's `openjdk@17`, with `java_home` as the fallback. `home/.zshenv` is a shim that sets `ZDOTDIR` and sources it. GUI apps get only its `PATH` ([details](docs/macos.md#gui-app-path)).
-- `config/zsh`: `.zshrc` loads `rc.d/*.zsh` in order: helpers, PATH, options, tools, completion, commands, Python venvs, keybindings, then plugins (`25-wsl.zsh` on WSL). The PATH step adds keg-only formulae and ccache just ahead of Homebrew's bin, in interactive shells only. Tool init scripts are cached in `$XDG_CACHE_HOME/zsh`. Commands you type have plain names; internal helpers start with `_dotfiles_`.
+- `config/zsh/.zshenv`: `ZDOTDIR`, `EDITOR`, `VISUAL`, tool locations (pnpm, Android SDK, JDK, Homebrew) and the `PATH` every shell gets, in this order: `~/.local/bin`, rustup wrappers, cargo/go/composer bins, pnpm, Homebrew. Missing directories are skipped. There is no cached `brew shellenv`. On macOS `JAVA_HOME` is JDK 17: the JDK folders first, then Homebrew's `openjdk@17`, with `java_home` as the fallback. `home/.zshenv` is a shim that sets `ZDOTDIR` and sources it. GUI apps get only its `PATH` ([details](docs/macos.md#gui-app-path)).
+- `config/zsh`: `.zshrc` loads `rc.d/*.zsh` in order: helpers, PATH, options, tools, completion, commands, Python venvs, keybindings, then plugins (`25-wsl.zsh` on WSL). The PATH step adds keg-only formulae and ccache just ahead of Homebrew's bin, in interactive shells only. Tool init scripts are cached in `~/.cache/zsh`. Commands you type have plain names; internal helpers start with `_dotfiles_`.
 - `config/starship.toml`: the prompt. `config/ghostty`: the terminal.
 - `config/git`: config and global ignores. HTTPS credentials go through Git Credential Manager. `transfer.fsckObjects` is on, and `core.fsmonitor` is off globally (enable it per large repo). The Git LFS filter is part of the config.
 - `config/gh`: only the non-default keys (HTTPS protocol, the `co` alias).
 - `home/.ssh/config`: GitHub uses `~/.ssh/id_ed25519`; hosts and `Include`s for container tools are listed there. No keys are tracked.
-- `data/gradle/gradle.properties`: parallel builds, the build cache and the configuration cache. It is stowed from `data/` because Gradle reads user settings only from `$GRADLE_USER_HOME`.
+- `home/.homebrew`: `brew.env` (no analytics, no auto-update, no env hints), read by every brew run, GUI and topgrade included; `trust.json` trusts the two third-party casks (Kiri, HideNotch) so brew loads and upgrades them.
+- `home/.gradle/gradle.properties`: parallel builds, the build cache and the configuration cache. It is stowed from `home/` into `~/.gradle`, Gradle's default user home and the only place it reads user settings.
 - `config-macos/linearmouse`: mice get no acceleration and reversed scrolling; trackpads keep the system settings. `config-macos/mole`: Mole's purge paths and whitelists.
 - `config/fd`, `config/ripgrep`, `config/tealdeer`, `config/topgrade.toml`: CLI tool settings. `make check-config` keeps the fd and ripgrep ignore lists in sync.
 - `home/.claude`: Claude Code's global CLAUDE.md, settings (including `permissions.deny` for `~/.ssh`, `.env` files, keychain reads and force pushes) and agents.
 
 ### Machine-local overrides
 
-Bootstrap links files one by one (`--no-folding`), so `$XDG_CONFIG_HOME/zsh` and `$XDG_CONFIG_HOME/git` are real directories. Put machine-local files there, not in the repo:
+Bootstrap links files one by one (`--no-folding`), so `~/.config/zsh` and `~/.config/git` are real directories. Put machine-local files there, not in the repo:
 
-- `$XDG_CONFIG_HOME/zsh/.zshrc.local` and `$XDG_CONFIG_HOME/zsh/rc.d/*.local.zsh`
-- `$XDG_CONFIG_HOME/git/gitconfig.local`: signing key, `commit.gpgsign`, credential helpers
+- `~/.config/zsh/.zshrc.local` and `~/.config/zsh/rc.d/*.local.zsh`
+- `~/.config/git/gitconfig.local`: signing key, `commit.gpgsign`, credential helpers
 - `~/.ssh/config.local`: machine-specific hosts
 - Gradle secrets: `ORG_GRADLE_PROJECT_*` environment variables or a project-local `gradle.properties`
 

@@ -120,14 +120,14 @@ check_stow_links() {
     fi
 }
 
-check_xdg_directories() {
+check_runtime_directories() {
     local dir
 
-    section "XDG directories"
+    section "Directories"
 
-    for dir in "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$XDG_BIN_HOME" "${DOTFILES_STATE_DIRS[@]}"; do
+    while IFS= read -r dir; do
         verify "exists: $dir" "missing: $dir" fail test -d "$dir"
-    done
+    done < <(runtime_directories)
 }
 
 check_directory_permissions() {
@@ -186,8 +186,8 @@ check_shell() {
     current_shell="$(login_shell_name)"
     verify "login shell is zsh" "login shell is ${current_shell:-unset}, expected zsh" \
         "$reporter" test "$current_shell" = "zsh"
-    verify "zshrc readable at $XDG_CONFIG_HOME/zsh/.zshrc" "no readable zshrc at $XDG_CONFIG_HOME/zsh/.zshrc" \
-        fail test -r "$XDG_CONFIG_HOME/zsh/.zshrc"
+    verify "zshrc readable at $HOME/.config/zsh/.zshrc" "no readable zshrc at $HOME/.config/zsh/.zshrc" \
+        fail test -r "$HOME/.config/zsh/.zshrc"
 }
 
 check_brewfile() {
@@ -494,15 +494,13 @@ main() {
 
     info "Dotfiles doctor ($DOTFILES_ROOT)"
 
-    set_xdg_environment_defaults
-
     check_stow_links
     if [[ "$ONLY" == "stow" ]]; then
         print_summary
         return
     fi
 
-    check_xdg_directories
+    check_runtime_directories
     check_directory_permissions
     check_commands
     check_shell

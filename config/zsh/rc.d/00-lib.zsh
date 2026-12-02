@@ -68,5 +68,5 @@ _dotfiles_cache_source() {
 _dotfiles_cache_tool() {
   local tool="$1" init_command="$2"; shift 2
   (( $+commands[$tool] )) || return 0
-  _dotfiles_cache_source "$XDG_CACHE_HOME/zsh/${tool}-init.zsh" "$init_command" "$commands[$tool]" "$@"
+  _dotfiles_cache_source "$HOME/.cache/zsh/${tool}-init.zsh" "$init_command" "$commands[$tool]" "$@"
 }

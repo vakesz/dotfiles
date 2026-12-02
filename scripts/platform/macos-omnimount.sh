@@ -12,15 +12,18 @@ source "$DOTFILES_ROOT/scripts/lib/macos-state.sh"
 
 # FUSE_T_CASK, FUSE_T_LIB, MACFUSE_FS and OMNIMOUNT_APP come from macos-state.sh.
 readonly OMNIMOUNT_REPOSITORY="https://github.com/ramdoor/omnimount.git"
-# v0.4.8 (2026-11-15). Upstream publishes no release archive, so this is the
+# v0.4.9 (2026-11-26). Upstream publishes no release archive, so this is the
 # source pin for machines without the notarized app.
-readonly OMNIMOUNT_REVISION="d15fad6a5ddb15df6bde32fa1490a668f5acd1a8"
-readonly OMNIMOUNT_VERSION="0.4.8"
+readonly OMNIMOUNT_REVISION="5fc7f70419fffd5712a9b5058dcb4b42f930618d"
+readonly OMNIMOUNT_VERSION="0.4.9"
 # Developer ID team that signs the upstream notarized app.
 readonly OMNIMOUNT_TEAM_ID="5QH6VFV9X3"
 readonly OMNIMOUNT_BUILD_PATCH="$DOTFILES_ROOT/assets/macos/omnimount-build.patch"
 # e2fsprogs sha256 matches kernel.org sha256sums.asc. The ntfs-3g sha256 is the
 # tarball at NTFS3G_URL, which is the URL this Omnimount revision downloads.
+# Both are the versions upstream v0.4.9 pins, kept on purpose: e2fsprogs 1.47.4
+# breaks upstream's fuse2fs patch step, and newer ntfs-3g releases take a fuse3
+# configure path that upstream has not tested with FUSE-T.
 readonly E2FSPROGS_VERSION="1.47.3"
 readonly E2FSPROGS_SHA256="857e6ef800feaa2bb4578fbc810214be5d3c88b072ea53c5384733a965737329"
 readonly E2FSPROGS_URL="https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.3/e2fsprogs-1.47.3.tar.xz"
@@ -37,9 +40,10 @@ omnimount_arch() {
     fi
 }
 
-# Stamp and build log directory. main sets the XDG defaults first.
+# Stamp and build log directory. This script only runs on macOS, so it uses
+# the platform's own app data location.
 omnimount_state_dir() {
-    printf '%s\n' "$XDG_STATE_HOME/omnimount"
+    printf '%s\n' "$HOME/Library/Application Support/omnimount"
 }
 
 # "fuse-t 1.2.9" -> "1.2.9". Empty when the cask is absent.
@@ -289,7 +293,7 @@ omnimount_fetch_verified() {
 }
 
 # Download the two upstream tarballs, verify them, and export the source dirs
-# the v0.4.8 build scripts honor instead of curling the archives themselves.
+# the v0.4.9 build scripts honor instead of curling the archives themselves.
 omnimount_prepare_sources() {
     local src_root="$1"
     local e2_tar="$src_root/e2fsprogs-${E2FSPROGS_VERSION}.tar.xz"
@@ -489,7 +493,6 @@ omnimount_setup_notes() {
 
 main() {
     require_platform macos
-    set_xdg_environment_defaults
 
     info "Omnimount (ext2/3/4 and NTFS disks)"
 

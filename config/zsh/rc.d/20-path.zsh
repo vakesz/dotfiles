@@ -3,7 +3,7 @@
 
 # Keg-only formulae and ccache's compiler wrappers, when installed. They change
 # what cc, make, curl and ruby resolve to, so builds started from IDEs and git
-# hooks don't get them. They go just ahead of Homebrew's bin, so $XDG_BIN_HOME
+# hooks don't get them. They go just ahead of Homebrew's bin, so ~/.local/bin
 # and the tool bins still win. Left out on purpose: llvm/bin would shadow
 # Apple clang, and coreutils' gnubin breaks GMP builds.
 if [[ -n ${HOMEBREW_PREFIX:-} ]]; then

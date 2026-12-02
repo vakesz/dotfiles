@@ -4,40 +4,28 @@
 # too.
 # uv tools/python versions still need `uv tool upgrade --all` now and then.
 disable = [
-    # Brew runs from [pre_commands] instead; see there.
-    "brew_cask",
-    "brew_formula",
-    "bun",
-    "bun_packages",
-    "claude_code",
-    "codex",
-    # The global composer.json is empty; PHP deps are managed per project.
-    "composer",
-    "containers",
-    # Homebrew's cursor-cli cask; `cursor-agent update` would install a second
-    # copy under ~/.local.
-    "cursor_agent",
-    # Global skills are installed and updated by `npx skills` (the "skills"
-    # step); `gh skill` has no metadata for them and just warns.
-    "github_cli_skills",
-    "microsoft_office",
-    "node",
-    "pnpm",
-    "tailscale",
-    "uv",
-    # VS Code updates its own extensions, and Settings Sync covers them.
-    "vscode",
-    "yarn",
+  "bun",
+  "bun_packages",
+  "claude_code",
+  "codex",
+  # The global composer.json is empty; PHP deps are managed per project.
+  "composer",
+  "containers",
+  # Global skills are installed and updated by `npx skills` (the "skills"
+  # step); `gh skill` has no metadata for them and just warns.
+  "github_cli_skills",
+  "microsoft_office",
+  "node",
+  "pnpm",
+  "tailscale",
+  "uv",
+  # VS Code updates its own extensions, and Settings Sync covers them.
+  "vscode",
+  "yarn",
 ]
 assume_yes = true
 cleanup = true
 notify_end = "never"
-
-# Topgrade has no step order, so brew runs here, before every step: the
-# rustup, tldr, gh, claude, opencode and npx steps then use the upgraded
-# versions. --greedy also upgrades self-updating casks.
-[pre_commands]
-"Homebrew" = "brew update && brew upgrade --formula && brew upgrade --cask --greedy && brew cleanup && brew autoremove"
 
 # Updates for things brew can't package. Each skips machines without the tool.
 [commands]

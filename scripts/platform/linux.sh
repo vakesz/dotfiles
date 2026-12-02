@@ -239,7 +239,7 @@ install_cli_tools() {
 # Print gitconfig.local, the untracked machine-local file config/git/config
 # includes.
 git_local_config_path() {
-    printf '%s\n' "$XDG_CONFIG_HOME/git/gitconfig.local"
+    printf '%s\n' "$HOME/.config/git/gitconfig.local"
 }
 
 # True when HTTPS auth is already handled: Git Credential Manager is on PATH,
@@ -331,7 +331,6 @@ ensure_zsh_shell() {
 
 main() {
     require_platform linux
-    set_xdg_environment_defaults
 
     info "Linux / WSL setup"
 

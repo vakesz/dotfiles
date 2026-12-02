@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index 0bdf1d5..a5aebc9 100644
+index dbc7cd5..d4a6efa 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -3,6 +3,8 @@
@@ -11,28 +11,29 @@ index 0bdf1d5..a5aebc9 100644
  
  # Identidad de firma: con una identidad estable, el permiso de Acceso total
  # al disco (TCC) sobrevive a las recompilaciones. Detecta la primera identidad
-@@ -24,9 +26,10 @@ app:
+@@ -24,9 +26,11 @@ app:
  	./scripts/make-app.sh
  
  install-cli:
 -	swift build -c release --scratch-path $(SCRATCH)
 -	install -m 755 $(SCRATCH)/release/omnimount $(PREFIX)/bin/omnimount
 -	codesign --force --sign "$(SIGN_ID)" $(PREFIX)/bin/omnimount
++	swift build -c release --arch $(OMNIMOUNT_ARCH) --scratch-path "$(SCRATCH)" --cache-path "$(SCRATCH)/cache"
 +	bin=$$(swift build -c release --arch $(OMNIMOUNT_ARCH) --scratch-path "$(SCRATCH)" --cache-path "$(SCRATCH)/cache" --show-bin-path) && \
 +	install -d "$(PREFIX)/bin" && \
 +	install -m 755 "$$bin/omnimount" "$(PREFIX)/bin/omnimount"
 +	codesign --force --sign "$(SIGN_ID)" "$(PREFIX)/bin/omnimount"
- 	@echo "CLI instalado en $(PREFIX)/bin/omnimount (firmado: $(SIGN_ID))"
+ 	@bash -c '. scripts/l10n.sh; t sh.make.cliInstalled "$$1" "$$2"' _ "$(PREFIX)/bin/omnimount" "$(SIGN_ID)"
  
  install: install-cli app
-@@ -41,7 +44,9 @@ ntfs3g:
+@@ -39,7 +43,9 @@ ntfs3g:
  
  fuse2fs:
  	./scripts/build-fuse2fs.sh
--	@if [ -f vendor/bin/fuse2fs ]; then install -m 755 vendor/bin/fuse2fs $(PREFIX)/sbin/fuse2fs 2>/dev/null && echo "fuse2fs instalado en $(PREFIX)/sbin/fuse2fs" || true; fi
+-	@if [ -f vendor/bin/fuse2fs ]; then install -m 755 vendor/bin/fuse2fs $(PREFIX)/sbin/fuse2fs 2>/dev/null && bash -c '. scripts/l10n.sh; t sh.make.fuse2fsInstalled "$$1"' _ "$(PREFIX)/sbin/fuse2fs" || true; fi
 +	install -d "$(PREFIX)/sbin"
 +	install -m 755 vendor/bin/fuse2fs "$(PREFIX)/sbin/fuse2fs"
-+	@echo "fuse2fs instalado en $(PREFIX)/sbin/fuse2fs"
++	@bash -c '. scripts/l10n.sh; t sh.make.fuse2fsInstalled "$$1"' _ "$(PREFIX)/sbin/fuse2fs"
  
  clean:
  	swift package clean --scratch-path $(SCRATCH) 2>/dev/null || true
@@ -64,10 +65,10 @@ index c5101fa..ad6d1c8 100644
                      self.lastError = nil
                  }
 diff --git a/Sources/OmnimountApp/OmnimountApp.swift b/Sources/OmnimountApp/OmnimountApp.swift
-index 1e6a701..a370213 100644
+index 84b7fb6..0322137 100644
 --- a/Sources/OmnimountApp/OmnimountApp.swift
 +++ b/Sources/OmnimountApp/OmnimountApp.swift
-@@ -52,6 +52,7 @@ struct OmnimountApp: App {
+@@ -54,6 +54,7 @@ struct OmnimountApp: App {
  
  /// Sin icono en el Dock: Omnimount vive solo en la barra de menú.
  /// (Al empaquetar como .app, LSUIElement en Info.plist hace lo mismo.)
@@ -76,11 +77,11 @@ index 1e6a701..a370213 100644
      private var statusItem: NSStatusItem?
      private var popover: NSPopover?
 diff --git a/scripts/build-fuse2fs.sh b/scripts/build-fuse2fs.sh
-index 480c383..b580963 100755
+index 9092ff7..97ca1e0 100755
 --- a/scripts/build-fuse2fs.sh
 +++ b/scripts/build-fuse2fs.sh
-@@ -144,7 +144,7 @@ else:
-     print("   (ya aplicado)")
+@@ -156,7 +156,7 @@ else:
+     print(os.environ["OM_PATCH_ALREADY"])
  PY
  
 -# --- Build universal: una pasada por arquitectura y lipo al final ---
@@ -88,13 +89,24 @@ index 480c383..b580963 100755
  build_one() {
      ARCH="$1"
      mkdir -p "build-$ARCH" && cd "build-$ARCH"
-@@ -174,46 +174,48 @@ build_one() {
+@@ -173,8 +173,9 @@ build_one() {
+     else
+         # FUSE-T (fuse2): anular pkg-config y enlazar libfuse-t explícita.
+         PKG_CONFIG=/usr/bin/false \
++        ac_cv_lib_osxfuse_fuse_main=no ac_cv_lib_fuse_fuse_main=yes \
+         CC="clang -arch $ARCH" \
+-        CPPFLAGS="-I/usr/local/include -D_FILE_OFFSET_BITS=64" \
++        CPPFLAGS="-I/usr/local/include -I/usr/local/include/fuse -D_FILE_OFFSET_BITS=64" \
+         LDFLAGS="-L/usr/local/lib" \
+         ../configure --enable-fuse2fs --disable-nls --disable-uuidd --disable-fsck $HOSTFLAG >/dev/null
+         make -j"$(sysctl -n hw.ncpu)" libs >/dev/null
+@@ -186,41 +187,47 @@ build_one() {
      cd ..
  }
  
--echo "==> Compilando arm64"
+-t sh.common.compilingArch arm64
 -build_one arm64
--echo "==> Compilando x86_64 (configure corre sus tests bajo Rosetta)"
+-t sh.buildFuse.compilingIntel
 -build_one x86_64
 +ARCH="${OMNIMOUNT_ARCH:-$(uname -m)}"
 +case "$ARCH" in
@@ -104,7 +116,11 @@ index 480c383..b580963 100755
 +    exit 1
 +    ;;
 +esac
-+echo "==> Compilando $ARCH"
++if [ "$ARCH" = x86_64 ]; then
++    t sh.buildFuse.compilingIntel
++else
++    t sh.common.compilingArch "$ARCH"
++fi
 +build_one "$ARCH"
  
 -STAGED_BIN="$BUILD_DIR/universal-bin"
@@ -124,7 +140,7 @@ index 480c383..b580963 100755
 -            split(version, part, ".");
 -            exit !(part[1] < 13 || (part[1] == 13 && part[2] == 0 && part[3] == 0));
 -        }'; then
--            echo "ERROR: $name ($ARCH) requiere macOS ${minimum:-desconocido}; recompila con MACOSX_DEPLOYMENT_TARGET=13.0." >&2
+-            terr sh.buildFuse.oldMacOS "$name" "$ARCH" "${minimum:-$(t sh.common.unknown)}"
 -            exit 1
 -        fi
 -    done
@@ -139,7 +155,7 @@ index 480c383..b580963 100755
 +        split(version, part, ".");
 +        exit !(part[1] < 13 || (part[1] == 13 && part[2] == 0 && part[3] == 0));
 +    }'; then
-+        echo "ERROR: $name ($ARCH) requiere macOS ${minimum:-desconocido}; recompila con MACOSX_DEPLOYMENT_TARGET=13.0." >&2
++        terr sh.buildFuse.oldMacOS "$name" "$ARCH" "${minimum:-$(t sh.common.unknown)}"
 +        exit 1
 +    fi
  done
@@ -148,30 +164,24 @@ index 480c383..b580963 100755
 -        dependencies="$(otool -arch "$ARCH" -L "$STAGED_BIN/fuse2fs")"
 -        if ! printf '%s\n' "$dependencies" | grep -Fq 'libfuse-t.dylib' || \
 -            printf '%s\n' "$dependencies" | grep -Eq 'libfuse[.][^[:space:]]*|libosxfuse|macfuse'; then
--            echo "ERROR: fuse2fs ($ARCH) no está enlazado exclusivamente contra FUSE-T." >&2
+-            terr sh.buildFuse.notFuseT "$ARCH"
 -            exit 1
 -        fi
 -    done
 +    dependencies="$(otool -arch "$ARCH" -L "$STAGED_BIN/fuse2fs")"
 +    if ! printf '%s\n' "$dependencies" | grep -Fq 'libfuse-t.dylib' || \
 +        printf '%s\n' "$dependencies" | grep -Eq 'libfuse[.][^[:space:]]*|libosxfuse|macfuse'; then
-+        echo "ERROR: fuse2fs ($ARCH) no está enlazado exclusivamente contra FUSE-T." >&2
++        terr sh.buildFuse.notFuseT "$ARCH"
 +        exit 1
 +    fi
  fi
  mkdir -p "$VENDOR_BIN"
  for name in fuse2fs e2fsck mke2fs tune2fs; do cp "$STAGED_BIN/$name" "$VENDOR_BIN/$name"; done
- 
- echo ""
--echo "==> Binarios universales en $VENDOR_BIN:"
-+echo "==> Binarios $ARCH en $VENDOR_BIN:"
- for t in fuse2fs e2fsck mke2fs tune2fs; do lipo -info "$VENDOR_BIN/$t"; done
- "$VENDOR_BIN/fuse2fs" --version 2>&1 | head -2 || true
 diff --git a/scripts/build-ntfs3g.sh b/scripts/build-ntfs3g.sh
-index d1fece6..916d41c 100755
+index 48a97e7..47b9811 100755
 --- a/scripts/build-ntfs3g.sh
 +++ b/scripts/build-ntfs3g.sh
-@@ -46,8 +46,16 @@ FUSE_T_CFLAGS="$(pkg-config --cflags fuse-t)"
+@@ -48,8 +48,17 @@ FUSE_T_CFLAGS="$(pkg-config --cflags fuse-t)"
  FUSE_T_LIBS="$(pkg-config --libs fuse-t)"
  export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-13.0}"
  
@@ -186,11 +196,12 @@ index d1fece6..916d41c 100755
 +    exit 1
 +    ;;
 +esac
++# shellcheck disable=SC2066 # one architecture; keeps upstream's loop body
 +for ARCH in "$ARCH"; do
-     echo "==> Compilando $ARCH"
+     t sh.common.compilingArch "$ARCH"
      ARCH_DIR="$BUILD_DIR/ntfs-3g-$NTFS3G_VERSION-$ARCH"
      rm -rf "$ARCH_DIR"
-@@ -65,12 +73,11 @@ for ARCH in arm64 x86_64; do
+@@ -67,12 +76,11 @@ for ARCH in arm64 x86_64; do
      make -j"$(sysctl -n hw.ncpu)" >/dev/null
  done
  
@@ -205,21 +216,14 @@ index d1fece6..916d41c 100755
  done
  # No sustituir los binarios existentes si alguna arquitectura enlaza otro backend.
  bash "$REPO_DIR/scripts/check-ntfs-backend.sh" "$STAGED_BIN"
-@@ -78,5 +85,5 @@ mkdir -p "$VENDOR_BIN"
- for name in ntfs-3g mkntfs ntfsfix; do cp "$STAGED_BIN/$name" "$VENDOR_BIN/$name"; done
- 
- echo ""
--echo "==> Binarios universales en $VENDOR_BIN:"
-+echo "==> Binarios $ARCH en $VENDOR_BIN:"
- for t in ntfs-3g mkntfs ntfsfix; do lipo -info "$VENDOR_BIN/$t"; done
 diff --git a/scripts/check-ntfs-backend.sh b/scripts/check-ntfs-backend.sh
-index b8ad4aa..2707928 100755
+index 2e7cf40..8656920 100755
 --- a/scripts/check-ntfs-backend.sh
 +++ b/scripts/check-ntfs-backend.sh
-@@ -3,10 +3,18 @@
- set -euo pipefail
- 
- BIN_DIR="${1:?Uso: check-ntfs-backend.sh directorio-de-binarios}"
+@@ -9,10 +9,19 @@ if [ $# -lt 1 ] || [ -z "${1:-}" ]; then
+     exit 1
+ fi
+ BIN_DIR=$1
 +ARCH="${OMNIMOUNT_ARCH:-$(uname -m)}"
 +case "$ARCH" in
 +arm64|x86_64) ;;
@@ -232,20 +236,19 @@ index b8ad4aa..2707928 100755
      binary="$BIN_DIR/$tool"
      [ -f "$binary" ] || continue
 -    for arch in arm64 x86_64; do
++    # shellcheck disable=SC2066 # one architecture; keeps upstream's loop body
 +    for arch in "$ARCH"; do
          if ! lipo -verify_arch "$arch" "$binary"; then
-             echo "ERROR: $binary no contiene la arquitectura $arch." >&2
+             terr sh.checkNtfs.missingArch "$binary" "$arch"
              exit 1
 diff --git a/scripts/make-app.sh b/scripts/make-app.sh
-index 32ad489..965d049 100755
+index 1a802e1..41a7dac 100755
 --- a/scripts/make-app.sh
 +++ b/scripts/make-app.sh
-@@ -12,16 +12,22 @@ bash "$REPO_DIR/scripts/check-ntfs-backend.sh" "$REPO_DIR/vendor/bin"
+@@ -14,16 +14,22 @@ bash "$REPO_DIR/scripts/check-ntfs-backend.sh" "$REPO_DIR/vendor/bin"
  # sincronizada (OneDrive/Dropbox), .build/ la satura y bloquea ficheros.
  SCRATCH="${OMNIMOUNT_SCRATCH:-$HOME/.omnimount-build}"
  
--echo "==> Compilando en modo release"
--swift build -c release --arch arm64 --arch x86_64 --scratch-path "$SCRATCH"
 +ARCH="${OMNIMOUNT_ARCH:-$(uname -m)}"
 +case "$ARCH" in
 +arm64|x86_64) ;;
@@ -254,14 +257,15 @@ index 32ad489..965d049 100755
 +    exit 1
 +    ;;
 +esac
-+echo "==> Compilando en modo release ($ARCH)"
+ t sh.makeApp.building
+-swift build -c release --arch arm64 --arch x86_64 --scratch-path "$SCRATCH"
 +swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --cache-path "$SCRATCH/cache"
  # SwiftPM cambió la ruta de productos universales entre motores de compilación.
  # Consultar la misma configuración evita depender de apple/ u out/.
 -RELEASE_DIR="$(swift build -c release --arch arm64 --arch x86_64 --scratch-path "$SCRATCH" --show-bin-path)"
 +RELEASE_DIR="$(swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --cache-path "$SCRATCH/cache" --show-bin-path)"
  for product in OmnimountApp OmnimountHelper omnimount; do
-     [ -x "$RELEASE_DIR/$product" ] || { echo "ERROR: no existe el producto compilado $RELEASE_DIR/$product" >&2; exit 1; }
+     [ -x "$RELEASE_DIR/$product" ] || { terr sh.makeApp.missingProduct "$RELEASE_DIR/$product"; exit 1; }
 -    for arch in arm64 x86_64; do
 -        lipo -verify_arch "$arch" "$RELEASE_DIR/$product"
 -    done

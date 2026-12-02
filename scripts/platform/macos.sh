@@ -10,8 +10,6 @@ source "$DOTFILES_ROOT/scripts/lib/macos-state.sh"
 source "$DOTFILES_ROOT/scripts/lib/macos-defaults.sh"
 source "$DOTFILES_ROOT/scripts/lib/macos-preflight.sh"
 
-set_xdg_environment_defaults
-
 ASSETS_DIR="$DOTFILES_ROOT/assets/macos"
 readonly ASSETS_DIR
 
@@ -304,7 +302,7 @@ llvm_dlltool_src() {
 
 llvm_dlltool_linked() {
     [[ -n "$MACOS_BREW_PREFIX" && -x "$(llvm_dlltool_src)" ]] || return 1
-    [[ "$(readlink "$XDG_BIN_HOME/dlltool" 2>/dev/null)" == "$(llvm_dlltool_src)" ]]
+    [[ "$(readlink "$HOME/.local/bin/dlltool" 2>/dev/null)" == "$(llvm_dlltool_src)" ]]
 }
 
 link_llvm_dlltool() {
@@ -316,9 +314,9 @@ link_llvm_dlltool() {
         return 1
     }
 
-    mkdir -p -- "$XDG_BIN_HOME"
-    ln -sf -- "$src" "$XDG_BIN_HOME/dlltool"
-    success "Symlinked $XDG_BIN_HOME/dlltool -> $src"
+    mkdir -p -- "$HOME/.local/bin"
+    ln -sf -- "$src" "$HOME/.local/bin/dlltool"
+    success "Symlinked $HOME/.local/bin/dlltool -> $src"
 }
 
 # GUI apps get /usr/bin:/bin:/usr/sbin:/sbin by default, so editors and IDEs
@@ -370,7 +368,7 @@ main() {
     offer_if_missing "Give GUI apps the ~/.zshenv PATH (needs sudo and a reboot)?" macos_gui_path_configured configure_gui_path "GUI app PATH already set"
     offer_if_missing "Unhide the user Library folder in Finder?" library_folder_visible unhide_library_folder "User Library folder already visible"
     offer_if_missing "Install the custom Hungarian keyboard layout?" keyboard_layout_installed install_keyboard_layout "Custom Hungarian keyboard layout already installed"
-    offer_if_missing "Symlink LLVM dlltool into $XDG_BIN_HOME for Wine builds?" llvm_dlltool_linked link_llvm_dlltool "LLVM dlltool symlink already in place"
+    offer_if_missing "Symlink LLVM dlltool into $HOME/.local/bin for Wine builds?" llvm_dlltool_linked link_llvm_dlltool "LLVM dlltool symlink already in place"
     # Each sub-script asks for confirmation itself and can also run alone.
     "$DOTFILES_ROOT/scripts/platform/macos-spotlight.sh" || warn "Spotlight setup did not complete"
     # Also prints the Omnimount permissions checklist.

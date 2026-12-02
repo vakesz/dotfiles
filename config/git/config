@@ -1,5 +1,5 @@
 # This file is public. Keep secrets and machine-specific values in
-# $XDG_CONFIG_HOME/git/gitconfig.local (included at the bottom).
+# ~/.config/git/gitconfig.local (included at the bottom).
 
 [user]
 	name = Gabor Pinkova

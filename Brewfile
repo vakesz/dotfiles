@@ -110,7 +110,6 @@ cask "claude-code@latest"
 cask "codexbar"
 cask "codex"
 cask "copilot-cli"
-cask "cursor-cli"
 brew "opencode"
 cask "t3-code@nightly"
 

@@ -46,14 +46,14 @@ OMNIMOUNT_APP="/Applications/Omnimount.app"
 readonly FUSE_T_CASK FUSE_T_LIB MACFUSE_FS OMNIMOUNT_APP
 
 # Paths to keep out of Spotlight, one per line: high-churn dev folders and
-# ~/Library, which holds app data, not things to search. Callers set the XDG
-# variables first. Only paths that exist are excluded.
+# ~/Library, which holds app data, not things to search. ~/.local/share is
+# still written to by uv, wine and opencode. Only paths that exist are excluded.
 macos_spotlight_exclusion_paths() {
     printf '%s\n' \
         "$HOME/projects" \
         "$HOME/Library" \
-        "$XDG_CACHE_HOME" \
-        "$XDG_DATA_HOME" \
+        "$HOME/.cache" \
+        "$HOME/.local/share" \
         "$HOME/.android" \
         "$HOME/.t3" \
         "$HOME/.codex" \

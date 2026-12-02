@@ -268,7 +268,8 @@ homebrew_analytics_disabled() {
 }
 
 disable_homebrew_analytics() {
-    # The shell exports HOMEBREW_NO_ANALYTICS; this covers everywhere else.
+    # ~/.homebrew/brew.env sets HOMEBREW_NO_ANALYTICS; this also records the
+    # opt-out in brew's own config, for runs that miss brew.env.
     info "Opting out of Homebrew analytics..."
     brew analytics off
     success "Homebrew analytics disabled"

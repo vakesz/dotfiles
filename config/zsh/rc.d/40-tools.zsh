@@ -15,10 +15,10 @@ else
   _dotfiles_cache_tool gdircolors "gdircolors -b" "$_dotfiles_tools_rc"
 fi
 
-# Starship logs under $XDG_CACHE_HOME/starship and complains at every prompt
+# Starship logs under $HOME/.cache/starship and complains at every prompt
 # when it can't, so point it at a private writable dir in that case.
-if [[ -z ${STARSHIP_CACHE:-} ]] && ! _dotfiles_writable_dir "$XDG_CACHE_HOME/starship"; then
-  export STARSHIP_CACHE="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/starship-$UID"
+if [[ -z ${STARSHIP_CACHE:-} ]] && ! _dotfiles_writable_dir "$HOME/.cache/starship"; then
+  export STARSHIP_CACHE="${TMPDIR:-/tmp}/starship-$UID"
 fi
 # starship's init computes PROMPT2 with `starship prompt --continuation` at
 # every start. The value only depends on the config, so bake it into the
@@ -30,13 +30,13 @@ _dotfiles_starship_init() {
   print -rl -- "${(@)${(@f)init}:#PROMPT2=*}" "PROMPT2=${(qq)continuation}"
 }
 [[ -t 1 && ${TERM:-} != dumb ]] \
-  && _dotfiles_cache_tool starship _dotfiles_starship_init "$XDG_CONFIG_HOME/starship.toml" "$_dotfiles_tools_rc"
+  && _dotfiles_cache_tool starship _dotfiles_starship_init "$HOME/.config/starship.toml" "$_dotfiles_tools_rc"
 unfunction _dotfiles_starship_init
 # zoxide loads in 50-completion.zsh, after compinit.
 [[ -t 0 && -t 1 ]] && _dotfiles_cache_tool direnv "direnv hook zsh" "$_dotfiles_tools_rc"
 
 # fzf runs FZF_DEFAULT_COMMAND through sh, where the fd=fdfind alias doesn't exist.
-# fd reads $XDG_CONFIG_HOME/fd/ignore automatically, so no --ignore-file needed.
+# fd reads $HOME/.config/fd/ignore automatically, so no --ignore-file needed.
 # fzf 0.48+ walks the tree itself for Ctrl-T and Alt-C unless their commands
 # are set, and that walker doesn't know fd's ignore list.
 if (( $+commands[fd] || $+commands[fdfind] )); then

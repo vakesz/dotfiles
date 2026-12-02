@@ -9,7 +9,7 @@ The [README](../README.md) has the install one-liner. This page covers the macOS
 - Touch ID for sudo (first, so later sudo prompts can use it), Rosetta on Apple Silicon, the computer name
 - macOS defaults, power settings, the Dock layout
 - the [GUI app PATH](#gui-app-path)
-- showing `~/Library`, the custom Hungarian keyboard layout, the LLVM `dlltool` link into `$XDG_BIN_HOME` for Wine builds
+- showing `~/Library`, the custom Hungarian keyboard layout, the LLVM `dlltool` link into `~/.local/bin` for Wine builds
 - [Spotlight](#spotlight) and [Omnimount](omnimount.md), each its own script
 - Xcode first-launch setup, GitHub CLI login, the stable Rust toolchain
 - [hardening](#hardening) and [Office tweaks](#office-tweaks)
@@ -20,7 +20,7 @@ Each sub-script asks for confirmation itself and has its own target: `make macos
 
 Apps opened from Finder, the Dock or at login don't read `~/.zshenv`, so by default they only see `/usr/bin:/bin:/usr/sbin:/sbin` and can't find brew's `cargo`, `node` or `pnpm`. `macos.sh` offers to run `sudo launchctl config user path` with the `PATH` that `~/.zshenv` builds. launchd stores it in its own config, so it needs no LaunchAgent and applies to every app after a reboot. Re-run it after changing the base `PATH`; `make doctor` warns when it drifts.
 
-launchd can only persist `PATH`, not other variables. GUI apps never see the rest of `~/.zshenv`, so anything they run must work with its default locations. That is why Rust uses rustup's default `~/.rustup` and `~/.cargo` instead of XDG directories.
+launchd can only persist `PATH`, not other variables. GUI apps never see the rest of `~/.zshenv`, so anything they run must work with its default locations. That is why Rust uses rustup's default `~/.rustup` and `~/.cargo` like every other tool.
 
 ## Hardening
 
@@ -57,6 +57,6 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 - **JavaScript**: pnpm's global binaries go in `$PNPM_HOME/bin`; formatters and linters stay project-local. `PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false` makes the shell always run Homebrew's pnpm, instead of downloading the version a project's `packageManager` field pins.
 - **Rust**: Homebrew's `rustup` is the only Rust install. Brew installs and upgrades rustup itself (its build can't self-update), and rustup manages the toolchains, so `rust-toolchain.toml` pins and extra targets work. The formula is keg-only and stays unlinked: its proxies in `$(brew --prefix)/opt/rustup/bin` go on `PATH` ahead of `~/.cargo/bin` in every shell. Don't also install the `rust` formula or a rustup.rs copy; `make doctor` fails if either is present. Toolchains live in rustup's default `~/.rustup` so [GUI apps](#gui-app-path) find them too. `macos.sh` offers the stable toolchain, and topgrade updates it. ccache's compiler wrappers are on the interactive `PATH`.
 - **Python**: `uv` manages versions, environments and tools. Homebrew also provides `ruff`.
-- **Keg-only formulae**: `rc.d/20-path.zsh` adds `curl`, GNU `make`, Ruby, `flex` and `bison` just ahead of Homebrew's bin. GNU coreutils is only available with its `g` prefix, because the unprefixed commands break GMP builds. LLVM stays off `PATH` so `clang` is Apple's; only `dlltool` is linked into `$XDG_BIN_HOME`.
+- **Keg-only formulae**: `rc.d/20-path.zsh` adds `curl`, GNU `make`, Ruby, `flex` and `bison` just ahead of Homebrew's bin. GNU coreutils is only available with its `g` prefix, because the unprefixed commands break GMP builds. LLVM stays off `PATH` so `clang` is Apple's; only `dlltool` is linked into `~/.local/bin`.
 - **Updates** go through `topgrade`. Homebrew runs first, from `[pre_commands]` (topgrade has no step order), and updates apps and runtimes, including self-updating apps (greedy casks). Every later step then runs the freshly upgraded tool. Topgrade handles the rest: tldr pages, editor and `gh` extensions, global skills, git repos, macOS and firmware.
 - **Xcode** is installed separately so any build works (stable, beta or a direct download). `macos.sh` runs its first-launch setup.
