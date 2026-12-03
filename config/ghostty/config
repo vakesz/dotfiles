@@ -15,9 +15,19 @@ font-thicken = true
 # Cursor
 cursor-style-blink = false
 
+# Selection. Ghostty 1.4 defaults copy-on-select to none on macOS; use the
+# system clipboard to keep select-to-copy working.
+copy-on-select = clipboard
+# The default, primary-paste, is a Linux selection concept and does nothing
+# on macOS, so make the middle mouse button paste the system clipboard.
+middle-click-action = clipboard-paste
+
 # Window
 window-padding-x = 4
 window-padding-y = 4
+window-padding-balance = equal
+# Splits are rearranged with the keyboard here; hide the drag handles.
+drag-handle = never
 confirm-close-surface = false
 window-inherit-working-directory = false
 
@@ -27,8 +37,9 @@ notify-on-command-finish-action = bell,notify
 notify-on-command-finish-after = 10s
 
 # Shell integration. zsh sets the cursor shape (rc.d/80-keybindings.zsh), so
-# stop Ghostty from forcing a bar at every prompt.
-shell-integration-features = no-cursor
+# stop Ghostty from forcing a bar at every prompt. ssh-env and ssh-terminfo
+# keep TERM, truecolor and Ghostty's terminfo working on remote hosts.
+shell-integration-features = no-cursor,ssh-env,ssh-terminfo
 
 # macOS
 macos-titlebar-style = native

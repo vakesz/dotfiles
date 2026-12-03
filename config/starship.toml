@@ -5,6 +5,7 @@ $git_status\
 $git_branch\
 $git_state\
 $c\
+$cpp\
 $swift\
 $nodejs\
 $python \
@@ -21,6 +22,10 @@ style = "cyan"
 # Show the last 3 path segments; full paths get long in deep trees.
 truncation_length = 3
 truncate_to_repo = false
+# Regex substitutions (1.25+): uncomment and edit to shorten long roots.
+# substitutions = [
+#   { from = "(^|/)(node_modules|vendor|target|dist|build)(/|$)", to = "/…/", regex = true },
+# ]
 
 [git_branch]
 format = " [$branch]($style)"
@@ -50,29 +55,37 @@ behind = "⇣"
 diverged = "⇣⇡"
 
 [c]
-symbol = ""
+symbol = "C"
 detect_extensions = ["c", "h"]
 detect_files = ["compile_commands.json", "CMakeLists.txt"]
 format = " [$symbol]($style)"
 style = "cyan"
 
+[cpp]
+# Disabled by default upstream; enabled here for C++ projects.
+disabled = false
+symbol = "C++"
+detect_extensions = ["cpp", "cc", "cxx", "hpp", "hh", "hxx"]
+format = " [$symbol]($style)"
+style = "cyan"
+
 [swift]
-symbol = ""
+symbol = "Swift"
 detect_extensions = ["swift"]
 detect_files = ["Package.swift", "project.yml"]
 format = " [$symbol]($style)"
 style = "magenta"
 
 [nodejs]
-symbol = ""
+symbol = "Node"
 detect_extensions = []
 detect_files = ["package.json", ".node-version", ".nvmrc"]
 detect_folders = []
 format = " [$symbol]($style)"
-style = "yellow"
+style = "green"
 
 [python]
-symbol = ""
+symbol = "Py"
 detect_extensions = []
 detect_files = []
 detect_env_vars = ["VIRTUAL_ENV"]
