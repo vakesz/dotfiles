@@ -58,7 +58,7 @@ Shell policy: `install.sh`, `bootstrap.sh`, `scripts/doctor.sh` (CI runs it with
 - `config/git`: config and global ignores. Auth is SSH-only: no credential helper, and `https://github.com/` URLs are rewritten to SSH. `transfer.fsckObjects` is on, and `core.fsmonitor` is off globally (enable it per large repo). The Git LFS filter is part of the config.
 - `config/gh`: only the non-default keys (SSH protocol, the `co` alias).
 - `home/.ssh/config`: GitHub uses `~/.ssh/id_ed25519`; machine-specific hosts go in `~/.ssh/config.local`, which it includes. No keys are tracked.
-- `home/.homebrew`: `brew.env` (no analytics, no auto-update, no env hints), read by every brew run, GUI and topgrade included; `trust.json` trusts the two third-party casks (Kiri, HideNotch) so brew loads and upgrades them.
+- `home/.homebrew`: `brew.env` (no analytics, no auto-update, no env hints), read by every brew run, GUI and topgrade included. The two third-party casks (Kiri, HideNotch) are marked `trusted: true` in the Brewfile, so `brew bundle` writes `~/.homebrew/trust.json` itself; that file is machine state, not stowed.
 - `home/.gradle/gradle.properties`: parallel builds, the build cache and the configuration cache. It is stowed from `home/` into `~/.gradle`, Gradle's default user home and the only place it reads user settings.
 - `config-macos/linearmouse`: mice get no acceleration and reversed scrolling; trackpads keep the system settings. `config-macos/mole`: Mole's purge paths and whitelists.
 - `config/fd`, `config/ripgrep`, `config/tealdeer`, `config/topgrade.toml`: CLI tool settings. `make check-config` keeps the fd and ripgrep ignore lists in sync.

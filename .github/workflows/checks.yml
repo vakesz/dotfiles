@@ -114,13 +114,11 @@ jobs:
       # Deprecated and disabled entries fail too. Casks are read from the
       # Brewfile itself because `brew bundle list` drops the tap prefix of
       # third-party casks (kiri, hidenotch), which then can't be found. Those
-      # taps are added first, and Homebrew only loads their casks when trusted,
-      # so the repo's trust.json is used through XDG_CONFIG_HOME; that keeps
-      # ~/.homebrew empty for bootstrap to stow into.
+      # taps are added first, and Homebrew only loads their casks once trusted,
+      # so trust what the Brewfile marks `trusted: true`, as brew bundle would.
       - run: |
-          export XDG_CONFIG_HOME="$RUNNER_TEMP/xdg"
-          mkdir -p "$XDG_CONFIG_HOME/homebrew"
-          cp home/.homebrew/trust.json "$XDG_CONFIG_HOME/homebrew/trust.json"
+          grep -E '^cask "[^"]+", .*trusted: true' Brewfile |
+            sed -E 's/^cask "([^"]+)".*/\1/' | xargs brew trust --cask
           brew bundle list --file Brewfile --formula | xargs brew info --json=v2 --formula |
             jq -e '[.formulae[] | select(.deprecated or .disabled) | .full_name] | if length == 0 then true else ("deprecated or disabled formulae: " + join(" ") | halt_error(1)) end'
           casks="$(sed -n 's/^cask "\([^"]*\)".*/\1/p' Brewfile)"

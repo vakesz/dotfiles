@@ -1,5 +1,9 @@
 # Brewfile
 # Install with: brew bundle install
+#
+# Homebrew only loads casks from third-party taps once they are trusted.
+# `trusted: true` makes brew bundle write that trust itself, so
+# ~/.homebrew/trust.json stays machine state and is not stowed.
 
 # Terminal and shell
 # macOS ships bash 3.2. scripts/ outside install.sh, bootstrap.sh,
@@ -94,7 +98,7 @@ brew "shfmt"
 brew "swift-format"
 
 # Containers and virtualization
-cask "libracoder/kiri/kiri"
+cask "libracoder/kiri/kiri", trusted: true
 brew "docker-credential-helper"
 brew "qemu"
 brew "squashfs"
@@ -129,7 +133,7 @@ cask "dbeaver-community"
 # Desktop apps: system and maintenance
 cask "citrix-workspace"
 cask "hiddenbar"
-cask "niklasravnsborg/tap/hidenotch"
+cask "niklasravnsborg/tap/hidenotch", trusted: true
 cask "linearmouse"
 brew "mole"
 cask "tailscale-app"
