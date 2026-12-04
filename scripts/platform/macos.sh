@@ -63,7 +63,7 @@ apply_macos_defaults() {
 
 # Desktops have no battery, and `pmset -b` fails there.
 has_battery() {
-    pmset -g batt 2>/dev/null | grep -q InternalBattery
+    grep -q InternalBattery <<<"$(pmset -g batt 2>/dev/null)"
 }
 
 configure_power_management() {
@@ -281,7 +281,7 @@ rustup_bin() {
 
 rustup_stable_toolchain_installed() {
     [[ -n "$MACOS_BREW_PREFIX" && -x "$(rustup_bin)" ]] || return 1
-    "$(rustup_bin)" toolchain list | grep -q '^stable'
+    grep -q '^stable' <<<"$("$(rustup_bin)" toolchain list)"
 }
 
 install_rustup_stable_toolchain() {

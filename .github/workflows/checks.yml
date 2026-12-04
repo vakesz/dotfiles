@@ -24,8 +24,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # zsh is needed by check_xdg_drift and ruby by `ruby -c Brewfile`.
-      - run: sudo apt-get update -qq && sudo apt-get install -y jq python3 ruby shellcheck shfmt zsh ripgrep fd-find
+      # zsh is needed by check-zsh and ruby by `ruby -c Brewfile`.
+      - run: sudo apt-get update -qq && sudo apt-get install -y jq python3 ruby shfmt zsh ripgrep fd-find
+      # Ubuntu's shellcheck lags Homebrew's, so CI would pass on warnings that
+      # fail `make check` locally. Pin the release, checked against the sha256
+      # GitHub records for the asset.
+      - run: |
+          version=0.12.0
+          archive="shellcheck-v${version}.linux.x86_64.tar.xz"
+          curl -fsSLO "https://github.com/koalaman/shellcheck/releases/download/v${version}/${archive}"
+          echo "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  ${archive}" | sha256sum --check
+          tar -xJf "$archive"
+          sudo install -m 0755 "shellcheck-v${version}/shellcheck" /usr/local/bin/shellcheck
       - run: |
           # Ubuntu names the fd binary fdfind; check-apps.sh expects fd.
           if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then

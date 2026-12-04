@@ -2,7 +2,6 @@
 # Homebrew updates Bun, Claude Code, Codex, Tailscale and uv. JavaScript
 # packages are managed per project, so skip the global package-manager steps
 # too.
-# uv tools/python versions still need `uv tool upgrade --all` now and then.
 disable = [
   "bun",
   "bun_packages",
@@ -27,12 +26,19 @@ assume_yes = true
 cleanup = true
 notify_end = "never"
 
+[brew]
+# Also upgrade casks that declare auto_updates. Ghostty (auto-update = off),
+# Tailscale (topgrade step off) and Office (MAU removed by
+# macos-office-tweaks.sh) are only updated through brew, which skips them
+# otherwise.
+greedy_cask = true
+
 # Updates for things brew can't package. Each skips machines without the tool.
 [commands]
 # Brew's sdkmanager defaults to its own empty SDK root, so name $ANDROID_HOME.
 "Android SDK" = "command -v sdkmanager >/dev/null && [ -d \"$ANDROID_HOME\" ] || exit 0; sdkmanager --sdk_root=\"$ANDROID_HOME\" --update"
 # Latest patch release of each uv-managed Python. The uv step stays off: uv
-# itself comes from brew and there are no uv tools.
+# itself comes from brew. If you install uv tools, run `uv tool upgrade --all`.
 "uv Python" = "command -v uv >/dev/null || exit 0; uv python upgrade"
 
 [git]
@@ -44,6 +50,6 @@ fallback_to_fetch_default = true
 upgrade = true
 
 [rustup]
-# Updates the toolchain bootstrap installs. rustup itself is updated by the
-# Homebrew pre-command: its build has self-update compiled out.
+# Updates the toolchain macos.sh installs. rustup itself is updated by the brew
+# step: its build has self-update compiled out.
 channels = ["stable"]

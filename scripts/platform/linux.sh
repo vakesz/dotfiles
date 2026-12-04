@@ -132,7 +132,7 @@ ensure_locale() {
         return 0
     }
 
-    if locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
+    if grep -qiE '^en_US\.utf-?8$' <<<"$(locale -a 2>/dev/null)"; then
         info "Locale en_US.UTF-8 already available"
     else
         info "Installing en_US.UTF-8 locale..."

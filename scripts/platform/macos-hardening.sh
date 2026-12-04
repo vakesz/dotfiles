@@ -264,7 +264,7 @@ enable_filevault() {
 }
 
 homebrew_analytics_disabled() {
-    brew analytics state 2>/dev/null | grep -qi "disabled"
+    grep -qi "disabled" <<<"$(brew analytics state 2>/dev/null)"
 }
 
 disable_homebrew_analytics() {

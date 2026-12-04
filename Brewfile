@@ -2,8 +2,8 @@
 # Install with: brew bundle install
 
 # Terminal and shell
-# macOS ships bash 3.2. scripts/ outside install.sh, bootstrap.sh and
-# scripts/lib may assume bash 5.
+# macOS ships bash 3.2. scripts/ outside install.sh, bootstrap.sh,
+# scripts/doctor.sh and scripts/lib may assume bash 5.
 brew "bash"
 brew "direnv"
 cask "ghostty"
