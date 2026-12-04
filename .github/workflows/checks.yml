@@ -28,8 +28,10 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y jq python3 ruby shfmt zsh ripgrep fd-find
       # Ubuntu's shellcheck lags Homebrew's, so CI would pass on warnings that
       # fail `make check` locally. Pin the release, checked against the sha256
-      # GitHub records for the asset.
-      - run: |
+      # GitHub records for the asset. Unpacked outside the checkout, where
+      # `make check` would lint and whitespace-check the bundled files.
+      - working-directory: ${{ runner.temp }}
+        run: |
           version=0.12.0
           archive="shellcheck-v${version}.linux.x86_64.tar.xz"
           curl -fsSLO "https://github.com/koalaman/shellcheck/releases/download/v${version}/${archive}"
@@ -108,13 +110,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Every entry comes from the default taps, so a missing name means the
-      # formula or cask was renamed or removed. Deprecated and disabled entries
-      # fail too.
+      # A missing name means the formula or cask was renamed or removed.
+      # Deprecated and disabled entries fail too. Casks are read from the
+      # Brewfile itself because `brew bundle list` drops the tap prefix of
+      # third-party casks (kiri, hidenotch), which then can't be found. Those
+      # taps are added first, and Homebrew only loads their casks when trusted,
+      # so the repo's trust.json is used through XDG_CONFIG_HOME; that keeps
+      # ~/.homebrew empty for bootstrap to stow into.
       - run: |
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/xdg"
+          mkdir -p "$XDG_CONFIG_HOME/homebrew"
+          cp home/.homebrew/trust.json "$XDG_CONFIG_HOME/homebrew/trust.json"
           brew bundle list --file Brewfile --formula | xargs brew info --json=v2 --formula |
             jq -e '[.formulae[] | select(.deprecated or .disabled) | .full_name] | if length == 0 then true else ("deprecated or disabled formulae: " + join(" ") | halt_error(1)) end'
-          brew bundle list --file Brewfile --cask | xargs brew info --json=v2 --cask |
+          casks="$(sed -n 's/^cask "\([^"]*\)".*/\1/p' Brewfile)"
+          sed -n 's|^\([^/]*/[^/]*\)/.*|\1|p' <<<"$casks" | sort -u | xargs -n1 brew tap
+          xargs brew info --json=v2 --cask <<<"$casks" |
             jq -e '[.casks[] | select(.deprecated or .disabled) | .token] | if length == 0 then true else ("deprecated or disabled casks: " + join(" ") | halt_error(1)) end'
       - run: brew install stow
       # bash 3.2 is what a fresh Mac has, so run the scripts with it.
