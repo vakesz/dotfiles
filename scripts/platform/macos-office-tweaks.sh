@@ -6,6 +6,7 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/paths.sh"
 source "$DOTFILES_ROOT/scripts/lib/ui.sh"
 source "$DOTFILES_ROOT/scripts/lib/platform.sh"
+source "$DOTFILES_ROOT/scripts/lib/macos-defaults.sh"
 
 MAU_AGENTS=(
     com.microsoft.update.agent.plist
@@ -13,6 +14,39 @@ MAU_AGENTS=(
     com.microsoft.autoupdate.helpertool.plist
 )
 readonly MAU_AGENTS
+
+# Print the MAU defaults, one row per line: key|type|value.
+mau_prefs_rows() {
+    printf '%s\n' \
+        "HowToCheck|string|Manual" \
+        "StartDaemonOnAppLaunch|bool|false" \
+        "EnableCheckForUpdatesButton|bool|false" \
+        "DisableInsiderCheckbox|bool|true" \
+        "ChannelName|string|Current"
+}
+
+mau_prefs_applied() {
+    local key type value have
+
+    while IFS='|' read -r key type value; do
+        have="$(defaults read com.microsoft.autoupdate2 "$key" 2>/dev/null)" || return 1
+        macos_defaults_equal "$type" "$value" "$have" || return 1
+    done < <(mau_prefs_rows)
+}
+
+mau_agents_removed() {
+    local name=""
+
+    for name in "${MAU_AGENTS[@]}"; do
+        [[ ! -e "$HOME/Library/LaunchAgents/$name" ]] || return 1
+        [[ ! -e "/Library/LaunchAgents/$name" ]] || return 1
+        [[ ! -e "/Library/LaunchDaemons/$name" ]] || return 1
+    done
+}
+
+mau_tweaks_applied() {
+    mau_prefs_applied && mau_agents_removed
+}
 
 # Unload one launchd plist from launchd domain $1, then delete the file.
 # Agents in /Library/LaunchAgents load into each user's gui/<uid> domain, not
@@ -38,13 +72,13 @@ remove_launchd_plist() {
 }
 
 apply_mau_prefs() {
+    local key type value
+
     info "Applying MAU no-auto-update user-domain preferences..."
 
-    defaults write com.microsoft.autoupdate2 HowToCheck -string Manual
-    defaults write com.microsoft.autoupdate2 StartDaemonOnAppLaunch -bool false
-    defaults write com.microsoft.autoupdate2 EnableCheckForUpdatesButton -bool false
-    defaults write com.microsoft.autoupdate2 DisableInsiderCheckbox -bool true
-    defaults write com.microsoft.autoupdate2 ChannelName -string Current
+    while IFS='|' read -r key type value; do
+        defaults write com.microsoft.autoupdate2 "$key" "-$type" "$value"
+    done < <(mau_prefs_rows)
 
     success "MAU preferences applied"
 }
@@ -65,21 +99,25 @@ remove_microsoft_autoupdate() {
     success "MAU LaunchAgents removed"
 }
 
+apply_office_tweaks() {
+    # Preferences first, so an interrupted run still leaves the updater disabled.
+    mau_prefs_applied || apply_mau_prefs
+    mau_agents_removed || remove_microsoft_autoupdate
+
+    if ! mau_tweaks_applied; then
+        error "Microsoft updater tweaks did not stick after the change"
+        return 1
+    fi
+
+    success "Microsoft updater tweaks complete"
+}
+
 main() {
     require_platform macos
 
     info "Microsoft updater tweaks (Office / Teams)"
 
-    confirm "Apply Microsoft updater tweaks now?" || {
-        info "Skipping Microsoft updater tweaks"
-        return 0
-    }
-
-    # Preferences first, so an interrupted run still leaves the updater disabled.
-    apply_mau_prefs
-    remove_microsoft_autoupdate
-
-    success "Microsoft updater tweaks complete"
+    offer_if_missing "Apply Microsoft updater tweaks now?" mau_tweaks_applied apply_office_tweaks "Microsoft updater tweaks already applied"
 }
 
 main "$@"

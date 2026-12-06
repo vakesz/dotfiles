@@ -472,11 +472,13 @@ install_omnimount() {
         if [[ "${OMNIMOUNT_REBUILD:-0}" == "1" ]]; then
             info "Notarized Omnimount is installed; relinking its CLI instead of building from source"
         fi
-        omnimount_link_notarized "$brew_prefix"
-        return
+        omnimount_link_notarized "$brew_prefix" || return 1
+        omnimount_setup_notes
+        return 0
     fi
 
-    omnimount_build_from_source "$brew_prefix"
+    omnimount_build_from_source "$brew_prefix" || return 1
+    omnimount_setup_notes
 }
 
 omnimount_setup_notes() {
@@ -501,10 +503,6 @@ main() {
     macos_brew_prefix || true
 
     offer_if_missing "Install or repair Omnimount for ext2/3/4 and NTFS disks?" omnimount_installed install_omnimount "Omnimount already installed"
-
-    if [[ -d "$OMNIMOUNT_APP" ]]; then
-        omnimount_setup_notes
-    fi
 }
 
 main "$@"

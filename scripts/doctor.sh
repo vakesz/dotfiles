@@ -420,17 +420,12 @@ check_macos_spotlight() {
 
     section "Spotlight"
 
-    # One pass over the index: the first input is the existing exclusion
-    # paths, the second every indexed item under $HOME.
+    # One pass over the index: check every existing exclusion path against
+    # every indexed item under $HOME.
     while IFS=$'\t' read -r count path; do
         soft_warn "Spotlight indexes $count items under $path (run scripts/platform/macos-spotlight.sh; if it's already on the Privacy list, rebuild the index: sudo mdutil -E /System/Volumes/Data)"
         clean=0
-    done < <(awk '
-        NR == FNR { if ($0 != "") prefixes[++n] = $0; next }
-        { for (i = 1; i <= n; i++) if (index($0, prefixes[i] "/") == 1) { hits[i]++; break } }
-        END { for (i = 1; i <= n; i++) if (hits[i]) printf "%d\t%s\n", hits[i], prefixes[i] }
-    ' <(while IFS= read -r path; do [[ -d "$path" ]] && printf '%s\n' "$path"; done < <(macos_spotlight_exclusion_paths)) \
-        <(macos_spotlight_indexed_home))
+    done < <(macos_spotlight_indexed_home | macos_spotlight_indexed_exclusions)
 
     ((clean)) && pass "no excluded dev paths are indexed"
     return 0

@@ -351,10 +351,35 @@ report_protection_status() {
     info "SIP is changed from Recovery, not from this script"
 }
 
+hardening_all_applied() {
+    if macos_firewall_available; then
+        macos_firewall_enabled || return 1
+        macos_firewall_stealth_mode_enabled || return 1
+        macos_firewall_signed_allowlist_off || return 1
+    fi
+    macos_filevault_enabled || return 1
+    macos_gatekeeper_enabled || return 1
+    auto_login_off || return 1
+    screen_lock_settled || return 1
+    remote_login_off || return 1
+    remote_services_off || return 1
+    remote_management_off || return 1
+    privacy_defaults_applied || return 1
+    macos_automatic_security_updates_enabled || return 1
+    if has_command brew; then
+        homebrew_analytics_disabled || return 1
+    fi
+}
+
 main() {
     require_platform macos
 
     info "macOS hardening (optional)"
+
+    if hardening_all_applied; then
+        info "macOS hardening already applied"
+        return 0
+    fi
 
     confirm "Apply optional macOS hardening now?" || {
         info "Skipping macOS hardening"

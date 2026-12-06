@@ -36,11 +36,20 @@ spotlight_missing_exclusions() {
     done < <(macos_spotlight_exclusion_paths)
 }
 
-# Uses cached sudo credentials only, so the check itself never prompts.
+# Check the root-only Privacy plist when sudo is already cached; otherwise fall
+# back to checking whether Spotlight currently indexes any excluded path (only
+# trusting an empty hit list when Spotlight is actually indexing $HOME).
 spotlight_exclusions_applied() {
-    sudo -n true 2>/dev/null || return 1
-    sudo -n plutil -p "$MACOS_SPOTLIGHT_CONFIG" >/dev/null 2>&1 || return 1
-    [[ -z "$(spotlight_missing_exclusions)" ]]
+    local indexed=""
+
+    if sudo -n plutil -p "$MACOS_SPOTLIGHT_CONFIG" >/dev/null 2>&1; then
+        [[ -z "$(spotlight_missing_exclusions)" ]]
+        return
+    fi
+
+    indexed="$(macos_spotlight_indexed_home)"
+    [[ -n "$indexed" ]] || return 1
+    [[ -z "$(macos_spotlight_indexed_exclusions <<<"$indexed")" ]]
 }
 
 # macOS 27 ignores .metadata_never_index markers. A folder name ending in

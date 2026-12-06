@@ -70,6 +70,16 @@ macos_spotlight_indexed_home() {
     mdfind -onlyin "$HOME" 'kMDItemContentTypeTree == "public.item"' 2>/dev/null
 }
 
+# Print "<count>\t<path>" for each existing exclusion path that still has items
+# in the Spotlight listing read from stdin.
+macos_spotlight_indexed_exclusions() {
+    awk '
+        NR == FNR { if ($0 != "") prefixes[++n] = $0; next }
+        { for (i = 1; i <= n; i++) if ($0 == prefixes[i] || index($0, prefixes[i] "/") == 1) { hits[i]++; break } }
+        END { for (i = 1; i <= n; i++) if (hits[i]) printf "%d\t%s\n", hits[i], prefixes[i] }
+    ' <(while IFS= read -r path; do [[ -d "$path" ]] && printf '%s\n' "$path"; done < <(macos_spotlight_exclusion_paths)) -
+}
+
 # True on Apple Silicon, including under Rosetta (unlike `uname -m`).
 macos_apple_silicon() {
     [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" == "1" ]]
