@@ -10,7 +10,9 @@ source "$DOTFILES_ROOT/scripts/lib/macos-state.sh"
 source "$DOTFILES_ROOT/scripts/lib/macos-defaults.sh"
 
 ASSETS_DIR="$DOTFILES_ROOT/assets/macos"
-readonly ASSETS_DIR
+MACOS_COMPUTER_NAME="Gabor's MacBook Pro"
+MACOS_HOST_NAME="Gabors-MacBook-Pro"
+readonly ASSETS_DIR MACOS_COMPUTER_NAME MACOS_HOST_NAME
 
 # True when Rosetta's auto-update package is installed.
 rosetta_installed() {
@@ -21,6 +23,23 @@ install_rosetta() {
     info "Installing Rosetta..."
     softwareupdate --install-rosetta --agree-to-license || return 1
     success "Rosetta installed"
+}
+
+# Keep ComputerName friendly for the UI and HostName/LocalHostName RFC-valid so
+# tools that embed $HOST in URIs (like Ghostty's OSC 7 cwd reporting) work.
+computer_name_configured() {
+    [[ "$(scutil --get ComputerName 2>/dev/null)" == "$MACOS_COMPUTER_NAME" ]] &&
+        [[ "$(scutil --get LocalHostName 2>/dev/null)" == "$MACOS_HOST_NAME" ]] &&
+        [[ "$(scutil --get HostName 2>/dev/null)" == "$MACOS_HOST_NAME" ]]
+}
+
+configure_computer_name() {
+    info "Setting computer name..."
+    sudo -v
+    sudo scutil --set ComputerName "$MACOS_COMPUTER_NAME"
+    sudo scutil --set LocalHostName "$MACOS_HOST_NAME"
+    sudo scutil --set HostName "$MACOS_HOST_NAME"
+    success "Computer name set: $MACOS_COMPUTER_NAME ($MACOS_HOST_NAME)"
 }
 
 # Write the rows of lib/macos-defaults.sh that differ, then read them back.
@@ -248,26 +267,6 @@ link_llvm_dlltool() {
     success "Symlinked $HOME/.local/bin/dlltool -> $src"
 }
 
-# GUI apps get /usr/bin:/bin:/usr/sbin:/sbin by default, so editors and IDEs
-# can't find brew's cargo, rustc, node or pnpm. `launchctl config user path`
-# stores the PATH in launchd itself, so it needs no LaunchAgent and applies to
-# every app, including login items. launchd can't persist other variables, so
-# tools GUI apps run must work with their default homes (Rust uses ~/.rustup
-# and ~/.cargo for this reason).
-configure_gui_path() {
-    local p=""
-    p="$(macos_gui_path)" || {
-        warn "Couldn't build the PATH from ~/.zshenv"
-        return 1
-    }
-
-    sudo launchctl config user path "$p" || {
-        warn "launchctl config user path failed"
-        return 1
-    }
-    success "Set the GUI app PATH; reboot for it to take effect"
-}
-
 main() {
     require_platform macos
 
@@ -282,6 +281,8 @@ main() {
     # Do this first so every later sudo prompt can use Touch ID.
     offer_if_missing "Enable Touch ID for sudo?" macos_touch_id_sudo_enabled enable_touch_id_sudo "Touch ID for sudo already enabled"
 
+    offer_if_missing "Set computer name to '$MACOS_COMPUTER_NAME' ($MACOS_HOST_NAME)?" computer_name_configured configure_computer_name "Computer name already set: $MACOS_COMPUTER_NAME ($MACOS_HOST_NAME)"
+
     if macos_apple_silicon; then
         offer_if_missing "Install Rosetta?" rosetta_installed install_rosetta "Rosetta already installed"
     else
@@ -292,7 +293,6 @@ main() {
     offer "Configure power management?" configure_power_management
     require_command dockutil "the Dock layout" && offer "Apply the Dock layout?" configure_dock
 
-    offer_if_missing "Give GUI apps the ~/.zshenv PATH (needs sudo and a reboot)?" macos_gui_path_configured configure_gui_path "GUI app PATH already set"
     offer_if_missing "Unhide the user Library folder in Finder?" library_folder_visible unhide_library_folder "User Library folder already visible"
     offer_if_missing "Install the custom Hungarian keyboard layout?" keyboard_layout_installed install_keyboard_layout "Custom Hungarian keyboard layout already installed"
     offer_if_missing "Symlink LLVM dlltool into $HOME/.local/bin for Wine builds?" llvm_dlltool_linked link_llvm_dlltool "LLVM dlltool symlink already in place"

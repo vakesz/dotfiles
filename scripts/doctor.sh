@@ -214,9 +214,6 @@ check_macos_tooling() {
         soft_warn macos_full_xcode_installed
     verify "GitHub CLI authenticated" "GitHub CLI not authenticated (run: gh auth login)" \
         soft_warn quietly gh auth status
-
-    verify "GUI apps get the ~/.zshenv PATH" "GUI app PATH not set or out of date (run scripts/platform/macos.sh)" \
-        soft_warn macos_gui_path_configured
 }
 
 # Report every row of lib/macos-defaults.sh that differs from this machine.

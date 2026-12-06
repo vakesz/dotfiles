@@ -37,11 +37,6 @@ DOCK_APPS=(
 # shellcheck disable=SC2034 # read by macos.sh
 readonly DOCK_APPS
 
-# launchd's persistent per-user config. `launchctl config user path` writes
-# PathEnvironmentVariable here, which every GUI app then starts with.
-LAUNCHD_USER_CONFIG=/private/var/db/com.apple.xpc.launchd/config/user.plist
-readonly LAUNCHD_USER_CONFIG
-
 # FUSE-T and Omnimount, shared by macos-omnimount.sh and doctor.sh.
 FUSE_T_CASK="fuse-t"
 FUSE_T_LIB="/usr/local/lib/libfuse-t.dylib"
@@ -91,22 +86,6 @@ macos_brew_prefix() {
         MACOS_BREW_PREFIX="$(brew --prefix 2>/dev/null)" || MACOS_BREW_PREFIX=""
     fi
     [[ -n "$MACOS_BREW_PREFIX" ]]
-}
-
-# The PATH ~/.zshenv builds, starting from the system default rather than the
-# caller's PATH, so interactive-only entries stay out.
-macos_gui_path() {
-    # shellcheck disable=SC2016 # expanded by the inner zsh, not here
-    env -i HOME="$HOME" PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-        /bin/zsh -fc 'source "$HOME/.zshenv" && print -r -- "$PATH"'
-}
-
-# True when launchd hands GUI apps exactly the PATH ~/.zshenv builds.
-macos_gui_path_configured() {
-    local want=""
-    want="$(macos_gui_path)" || return 1
-    [[ -r "$LAUNCHD_USER_CONFIG" ]] || return 1
-    [[ "$(plutil -extract PathEnvironmentVariable raw -o - "$LAUNCHD_USER_CONFIG" 2>/dev/null)" == "$want" ]]
 }
 
 # True when the fuse-t cask is installed. Slow (runs brew), so call it once.

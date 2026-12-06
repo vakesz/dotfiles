@@ -30,6 +30,8 @@ window-padding-balance = equal
 drag-handle = never
 confirm-close-surface = false
 window-inherit-working-directory = true
+tab-inherit-working-directory = true
+split-inherit-working-directory = true
 
 # Notifications
 notify-on-command-finish = unfocused

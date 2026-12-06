@@ -87,8 +87,8 @@ _dotfiles_base_path() {
   # ~/.cargo/bin, which only holds `cargo install`ed binaries, so cargo and
   # rustc always go through brew's rustup, even if a rustup.rs install or the
   # `rust` formula puts its own copies elsewhere on PATH.
-  # Tools keep their default homes (~/.rustup, ~/.cargo, ~/go): GUI apps
-  # don't get this file's variables, only its PATH (see docs/macos.md).
+  # Tools keep their default homes (~/.rustup, ~/.cargo, ~/go) so GUI apps
+  # find them without sourcing this file.
   # User-installed tools come before Homebrew.
   tools=("$HOME/.local/bin")
   [[ -n "${HOMEBREW_PREFIX:-}" ]] && tools+=("$HOMEBREW_PREFIX/opt/rustup/bin")
