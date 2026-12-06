@@ -19,6 +19,7 @@ brew "zsh-syntax-highlighting"
 cask "font-jetbrains-mono-nerd-font"
 
 # CLI tools: navigation and search
+brew "ast-grep"
 brew "eza"
 brew "fd"
 brew "fzf"
@@ -39,6 +40,7 @@ brew "gnu-sed"
 brew "gnu-tar"
 brew "graphviz"
 brew "grep"
+brew "hyperfine"
 brew "jq"
 brew "less"
 brew "mas"
@@ -50,6 +52,7 @@ brew "uv"
 brew "yq"
 
 # Git
+brew "difftastic"
 brew "gh"
 brew "git"
 brew "git-lfs"
@@ -68,6 +71,11 @@ cask "temurin@17"
 
 # Apple and iOS development
 brew "cocoapods"
+# MCP server for Xcode builds, tests and simulators.
+brew "getsentry/xcodebuildmcp/xcodebuildmcp", trusted: true
+# Screenshots and GUI automation for agents (CLI and MCP server).
+# Needs Screen Recording and Accessibility permission.
+brew "openclaw/tap/peekaboo", trusted: true
 cask "sf-symbols"
 brew "swiftlint"
 brew "xcbeautify"
