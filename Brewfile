@@ -68,6 +68,9 @@ brew "pnpm"
 brew "protobuf"
 brew "ruby"
 brew "rustup"
+# Rust tooling comes from brew, not `cargo install`, so the brew step updates
+# it and topgrade's cargo step stays off.
+brew "cargo-deny"
 cask "temurin@17"
 
 # Apple and iOS development

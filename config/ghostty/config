@@ -29,7 +29,7 @@ window-padding-balance = equal
 # Splits are rearranged with the keyboard here; hide the drag handles.
 drag-handle = never
 confirm-close-surface = false
-window-inherit-working-directory = false
+window-inherit-working-directory = true
 
 # Notifications
 notify-on-command-finish = unfocused
