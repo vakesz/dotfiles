@@ -164,6 +164,7 @@ cask "whatsapp"
 
 # Desktop apps: browsers
 cask "firefox"
+cask "ladybird"
 
 # Desktop apps: Office
 cask "intune-company-portal"
