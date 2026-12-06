@@ -9,6 +9,8 @@ __DOTFILES_MACOS_DEFAULTS_LOADED=1
 # Print the table, one row per line: scope|domain|key|type|value
 #   scope: user (`defaults`) or host (`defaults -currentHost`)
 #   type:  bool, int, float or string, as passed to `defaults write -<type>`
+#   key:   "Dict:Entry" sets one entry of a dictionary key and leaves the
+#          others alone, like `defaults write -dict-add`.
 # Values can't contain "|". Nothing here needs root.
 macos_defaults_rows() {
     local corner rows=(
@@ -19,10 +21,17 @@ macos_defaults_rows() {
         "user|com.apple.finder|ShowPathbar|bool|true"
         "user|com.apple.finder|FXPreferredViewStyle|string|icnv"
         "user|com.apple.finder|_FXSortFoldersFirst|bool|true"
+        "user|com.apple.finder|_FXSortFoldersFirstOnDesktop|bool|true"
+        # Empty the Trash of items older than 30 days.
+        "user|com.apple.finder|FXRemoveOldTrashItems|bool|true"
         "user|com.apple.finder|FXArrangeGroupViewBy|string|Name"
         "user|com.apple.desktopservices|DSDontWriteNetworkStores|bool|true"
         "user|com.apple.desktopservices|DSDontWriteUSBStores|bool|true"
         "user|com.apple.finder|FXEnableExtensionChangeWarning|bool|false"
+        # Get Info opens with these sections expanded.
+        "user|com.apple.finder|FXInfoPanesExpanded:General|bool|true"
+        "user|com.apple.finder|FXInfoPanesExpanded:OpenWith|bool|true"
+        "user|com.apple.finder|FXInfoPanesExpanded:Privileges|bool|true"
         # SCcf: search the current folder. PfHm: new windows open at $HOME.
         "user|com.apple.finder|FXDefaultSearchScope|string|SCcf"
         "user|com.apple.finder|NewWindowTarget|string|PfHm"
@@ -38,6 +47,7 @@ macos_defaults_rows() {
         "user|NSGlobalDomain|NSAutomaticPeriodSubstitutionEnabled|bool|false"
         "user|NSGlobalDomain|NSAutomaticQuoteSubstitutionEnabled|bool|false"
         "user|NSGlobalDomain|NSAutomaticSpellingCorrectionEnabled|bool|false"
+        "user|com.apple.TextEdit|RichText|bool|false"
 
         # Panels
         "user|NSGlobalDomain|NSNavPanelExpandedStateForSaveMode|bool|true"
@@ -52,10 +62,12 @@ macos_defaults_rows() {
         "user|com.apple.dock|showAppExposeGestureEnabled|bool|true"
 
         # Dock
-        "user|com.apple.dock|tilesize|int|32"
+        "user|com.apple.dock|tilesize|int|36"
         "user|com.apple.dock|mineffect|string|scale"
         "user|com.apple.dock|minimize-to-application|bool|true"
         "user|com.apple.dock|show-process-indicators|bool|true"
+        # Hidden apps' icons are dimmed.
+        "user|com.apple.dock|showhidden|bool|true"
         "user|com.apple.dock|autohide|bool|false"
         "user|com.apple.dock|show-recents|bool|false"
         "user|com.apple.dock|size-immutable|bool|true"
@@ -109,21 +121,34 @@ macos_defaults_rows() {
     printf '%s\n' "${rows[@]}"
 }
 
-# Print the current value of key $3 in domain $2 (scope $1); fail when unset.
-macos_defaults_read() {
+# Run `defaults` with -currentHost when scope $1 is "host".
+macos_defaults_cmd() {
     if [[ "$1" == "host" ]]; then
-        defaults -currentHost read "$2" "$3" 2>/dev/null
+        shift
+        defaults -currentHost "$@"
     else
-        defaults read "$2" "$3" 2>/dev/null
+        shift
+        defaults "$@"
+    fi
+}
+
+# Print the current value of key $3 in domain $2 (scope $1); fail when unset.
+# A "Dict:Entry" key reads that one entry; plutil prints bools as true/false.
+macos_defaults_read() {
+    if [[ "$3" == *:* ]]; then
+        macos_defaults_cmd "$1" export "$2" - 2>/dev/null |
+            plutil -extract "${3%%:*}.${3#*:}" raw -o - - 2>/dev/null
+    else
+        macos_defaults_cmd "$1" read "$2" "$3" 2>/dev/null
     fi
 }
 
 # Write value $5 of type $4 to key $3 in domain $2 (scope $1).
 macos_defaults_write() {
-    if [[ "$1" == "host" ]]; then
-        defaults -currentHost write "$2" "$3" "-$4" "$5"
+    if [[ "$3" == *:* ]]; then
+        macos_defaults_cmd "$1" write "$2" "${3%%:*}" -dict-add "${3#*:}" "-$4" "$5"
     else
-        defaults write "$2" "$3" "-$4" "$5"
+        macos_defaults_cmd "$1" write "$2" "$3" "-$4" "$5"
     fi
 }
 

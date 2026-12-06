@@ -32,6 +32,8 @@ notify_end = "never"
 # macos-office-tweaks.sh) are only updated through brew, which skips them
 # otherwise.
 greedy_cask = true
+greedy_latest = true
+autoremove = true
 
 # Updates for things brew can't package. Each skips machines without the tool.
 [commands]
@@ -43,7 +45,6 @@ greedy_cask = true
 
 [git]
 repos = ["~/projects/*/"]
-pull_predefined = false
 fallback_to_fetch_default = true
 
 [firmware]
