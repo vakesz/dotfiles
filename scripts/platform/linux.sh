@@ -242,12 +242,15 @@ git_local_config_path() {
     printf '%s\n' "$HOME/.config/git/gitconfig.local"
 }
 
-# True when HTTPS auth is already handled: Git Credential Manager is on PATH,
-# or gitconfig.local already sets a helper, which is never overwritten.
+# True when git already ends up with a helper, from gitconfig.local or from
+# ~/.gitconfig (where `git-credential-manager configure` writes). An empty
+# value resets the list, and config/git/config sets one, so count only the
+# helpers after the last empty value. Git Credential Manager merely being on
+# PATH doesn't count: git never calls it unless a helper names it.
 credential_helper_configured() {
-    has_command git-credential-manager && return 0
     has_command git || return 1
-    git config --file "$(git_local_config_path)" --get-all credential.helper >/dev/null 2>&1
+    git config --global --includes --get-all credential.helper 2>/dev/null |
+        awk '$0 == "" { n = 0; next } { n++ } END { exit n == 0 }'
 }
 
 # Print the Windows-side Git Credential Manager under WSL, if installed.

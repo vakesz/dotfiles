@@ -8,7 +8,6 @@ source "$DOTFILES_ROOT/scripts/lib/ui.sh"
 source "$DOTFILES_ROOT/scripts/lib/platform.sh"
 source "$DOTFILES_ROOT/scripts/lib/macos-state.sh"
 source "$DOTFILES_ROOT/scripts/lib/macos-defaults.sh"
-source "$DOTFILES_ROOT/scripts/lib/macos-preflight.sh"
 
 ASSETS_DIR="$DOTFILES_ROOT/assets/macos"
 readonly ASSETS_DIR
@@ -80,8 +79,9 @@ configure_power_management() {
 }
 
 library_folder_visible() {
-    # BSD find can match file flags directly.
-    [[ -z "$(find "$HOME/Library" -maxdepth 0 -flags +hidden 2>/dev/null)" ]]
+    # Only BSD find has -flags. The interactive PATH puts GNU find first, which
+    # rejects it and prints nothing, so call the system one by path.
+    [[ -z "$(/usr/bin/find "$HOME/Library" -maxdepth 0 -flags +hidden 2>/dev/null)" ]]
 }
 
 unhide_library_folder() {
@@ -122,77 +122,6 @@ enable_touch_id_sudo() {
     fi
 
     success "Touch ID for sudo enabled"
-}
-
-computer_name_configured() {
-    local current=""
-    current="$(scutil --get ComputerName 2>/dev/null)" || return 1
-    [[ -n "$current" ]] || return 1
-
-    # Apple's default is "<Name>'s <Model>", with either apostrophe. A custom
-    # name containing "'s " (e.g. "Bob's Desktop") still counts as configured
-    # unless it also names an Apple model.
-    case "$current" in
-        *"'s "* | *"’s "*) ;;
-        *) return 0 ;;
-    esac
-    case "$current" in
-        *" Mac" | *MacBook* | *iMac* | *"Mac mini"* | *"Mac Pro"* | *"Mac Studio"*) return 1 ;;
-    esac
-    return 0
-}
-
-# Print $1 as a LocalHostName: a DNS label that also fits NetBIOS's 15
-# characters. Lowercase, turn each run of other characters into one hyphen,
-# then trim hyphens from both ends, again after cutting to 15 characters.
-# LC_ALL=C makes tr work on bytes, so any non-ASCII name is safe.
-hostname_label() {
-    local label=""
-
-    label="$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -cs 'a-z0-9' '-')"
-    while [[ "$label" == -* ]]; do label="${label#-}"; done
-    label="${label:0:15}"
-    while [[ "$label" == *- ]]; do label="${label%-}"; done
-    printf '%s\n' "$label"
-}
-
-configure_computer_name() {
-    local current="" new="" local_name="" timeout=""
-
-    if ! is_interactive; then
-        info "Non-interactive shell; skipping computer name"
-        return 0
-    fi
-
-    timeout="$(prompt_timeout)"
-
-    current="$(scutil --get ComputerName 2>/dev/null || printf '%s' "unknown")"
-    printf '\nComputer name [%s]: ' "$current"
-    if ! IFS= read -r -t "$timeout" new; then
-        printf '\n'
-        info "No input; keeping the current computer name"
-        return 0
-    fi
-
-    if [[ -z "$new" ]]; then
-        info "Keeping the current computer name"
-        return 0
-    fi
-
-    local_name="$(hostname_label "$new")"
-    if [[ -z "$local_name" ]]; then
-        warn "Computer name must contain at least one ASCII letter or number"
-        return 1
-    fi
-
-    sudo -v
-    sudo scutil --set ComputerName "$new"
-    sudo scutil --set HostName "$local_name"
-    sudo scutil --set LocalHostName "$local_name"
-    sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.smb.server \
-        NetBIOSName -string "$local_name"
-
-    success "Computer name set to $new ($local_name)"
 }
 
 configure_dock() {
@@ -358,8 +287,6 @@ main() {
     else
         info "Not Apple Silicon; skipping Rosetta"
     fi
-
-    offer_if_missing "Set the computer name?" computer_name_configured configure_computer_name "Computer name already set"
 
     offer_if_missing "Apply macOS defaults?" macos_defaults_applied apply_macos_defaults "macOS defaults already applied"
     offer "Configure power management?" configure_power_management

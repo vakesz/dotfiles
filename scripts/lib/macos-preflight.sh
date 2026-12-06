@@ -8,38 +8,8 @@ __DOTFILES_MACOS_PREFLIGHT_LOADED=1
 source "${BASH_SOURCE[0]%/*}/ui.sh"
 source "${BASH_SOURCE[0]%/*}/macos-state.sh"
 
-XCODE_CLI_TOOLS_WAIT_TIMEOUT="${XCODE_CLI_TOOLS_WAIT_TIMEOUT:-1800}"
-readonly XCODE_CLI_TOOLS_WAIT_TIMEOUT
 HOMEBREW_INSTALLER_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 readonly HOMEBREW_INSTALLER_URL
-
-# Install the Xcode Command Line Tools via the GUI installer if missing.
-ensure_xcode_cli_tools() {
-    local waited=0
-
-    if macos_xcode_cli_tools_installed; then
-        info "Xcode Command Line Tools already installed"
-        return 0
-    fi
-
-    info "Requesting Xcode Command Line Tools installation..."
-    # --install opens a GUI installer and returns at once (non-zero if a dialog
-    # is already open), so wait on `xcode-select -p` instead.
-    xcode-select --install 2>/dev/null || true
-
-    info "Waiting for the Command Line Tools installer to finish..."
-    info "Complete the installer dialog if it is still open."
-    while ! macos_xcode_cli_tools_installed; do
-        if ((waited >= XCODE_CLI_TOOLS_WAIT_TIMEOUT)); then
-            error "Timed out after ${XCODE_CLI_TOOLS_WAIT_TIMEOUT}s waiting for Command Line Tools"
-            return 1
-        fi
-        sleep 5
-        ((waited += 5))
-    done
-
-    success "Xcode Command Line Tools installed"
-}
 
 # A fresh Homebrew isn't on PATH until a new shell loads the stowed zsh config,
 # so add it for the rest of this run.
@@ -115,7 +85,7 @@ ensure_brewfile() {
     }
 
     load_homebrew_environment || {
-        warn "Homebrew unavailable; skipping Brewfile install"
+        error "Homebrew unavailable; cannot install the Brewfile"
         return 1
     }
 

@@ -1,7 +1,8 @@
 # Brewfile
 # Install with: brew bundle install
 #
-# Homebrew only loads casks from third-party taps once they are trusted.
+# Homebrew only loads formulae and casks from third-party taps once they are
+# trusted.
 # `trusted: true` makes brew bundle write that trust itself, so
 # ~/.homebrew/trust.json stays machine state and is not stowed.
 

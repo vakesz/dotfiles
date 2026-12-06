@@ -6,7 +6,7 @@ The [README](../README.md) has the install one-liner. This page covers the macOS
 
 `bootstrap.sh` offers `scripts/platform/macos.sh`; `make macos` runs it alone. In order, it offers:
 
-- Touch ID for sudo (first, so later sudo prompts can use it), Rosetta on Apple Silicon, the computer name
+- Touch ID for sudo (first, so later sudo prompts can use it), Rosetta on Apple Silicon
 - macOS defaults, power settings, the Dock layout
 - the [GUI app PATH](#gui-app-path)
 - showing `~/Library`, the custom Hungarian keyboard layout, the LLVM `dlltool` link into `~/.local/bin` for Wine builds
@@ -55,8 +55,8 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 
 - **Homebrew**: Mac App Store apps need a signed-in account.
 - **JavaScript**: pnpm's global binaries go in `$PNPM_HOME/bin`; formatters and linters stay project-local. `PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false` makes the shell always run Homebrew's pnpm, instead of downloading the version a project's `packageManager` field pins.
-- **Rust**: Homebrew's `rustup` is the only Rust install. Brew installs and upgrades rustup itself (its build can't self-update), and rustup manages the toolchains, so `rust-toolchain.toml` pins and extra targets work. The formula is keg-only and stays unlinked: its proxies in `$(brew --prefix)/opt/rustup/bin` go on `PATH` ahead of `~/.cargo/bin` in every shell. Don't also install the `rust` formula or a rustup.rs copy; `make doctor` fails if either is present. Toolchains live in rustup's default `~/.rustup` so [GUI apps](#gui-app-path) find them too. `macos.sh` offers the stable toolchain, and topgrade updates it. ccache's compiler wrappers are on the interactive `PATH`.
+- **Rust**: Homebrew's `rustup` is the only Rust install. Brew installs and upgrades rustup itself (its build can't self-update), and rustup manages the toolchains, so `rust-toolchain.toml` pins and extra targets work. The formula is keg-only and stays unlinked: its proxies in `$(brew --prefix)/opt/rustup/bin` go on `PATH` ahead of `~/.cargo/bin` in every shell. Don't also install the `rust` formula or a rustup.rs copy; `make doctor` fails if either is present. Toolchains live in rustup's default `~/.rustup` so [GUI apps](#gui-app-path) find them too. `macos.sh` offers the stable toolchain, and topgrade updates it.
 - **Python**: `uv` manages versions, environments and tools. Homebrew also provides `ruff`.
-- **Keg-only formulae**: `rc.d/20-path.zsh` adds `curl`, GNU `make`, Ruby, `flex` and `bison` just ahead of Homebrew's bin. GNU coreutils is only available with its `g` prefix, because the unprefixed commands break GMP builds. LLVM stays off `PATH` so `clang` is Apple's; only `dlltool` is linked into `~/.local/bin`.
+- **Keg-only formulae**: `rc.d/20-path.zsh` adds ccache's wrappers, `curl`, Ruby, `flex`, `bison` and the unprefixed GNU tools (`make`, coreutils, findutils, `sed`, `tar`, `grep`, `awk`) just ahead of Homebrew's bin, in interactive shells only. They stay out of `.zshenv` because some builds (GMP) break with GNU tools, so builds started from IDEs and git hooks get the BSD ones; a build run from the prompt still sees GNU. LLVM stays off `PATH` so `clang` is Apple's; only `dlltool` is linked into `~/.local/bin`.
 - **Updates** go through `topgrade`. Its brew step updates apps and runtimes, including self-updating casks (`greedy_cask`), since Ghostty, Tailscale and Office have their own updaters turned off. Topgrade handles the rest: tldr pages, editor and `gh` extensions, global skills, git repos, macOS and firmware.
 - **Xcode** is installed separately so any build works (stable, beta or a direct download). `macos.sh` runs its first-launch setup.

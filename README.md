@@ -24,6 +24,8 @@ curl -fsSL https://raw.githubusercontent.com/vakesz/dotfiles/main/install.sh | b
 - `--skip-preflight`: skip installing the Command Line Tools, Homebrew and the Brewfile.
 - `DOTFILES_REPO`, `DOTFILES_DIR` and `DOTFILES_BRANCH` change the repo URL, clone location and branch that `install.sh` uses.
 
+Once the dotfiles are linked, git rewrites `https://github.com/` URLs to SSH, so `git pull` in this repo, new `brew tap`s and topgrade's git step need an SSH key added to GitHub (`~/.ssh/id_ed25519`).
+
 If the repo is already cloned, run `./bootstrap.sh` directly. After pulling, rerun it if files were added or moved. Platform details: [macOS](docs/macos.md), [Linux / WSL](docs/linux.md). macOS is the first-class platform. Debian and Ubuntu, including WSL, are tested; Fedora, Arch and openSUSE are best-effort.
 
 ## Layout
@@ -58,7 +60,7 @@ Shell policy: `install.sh`, `bootstrap.sh`, `scripts/doctor.sh` (CI runs it with
 - `config/git`: config and global ignores. Auth is SSH-only: no credential helper, and `https://github.com/` URLs are rewritten to SSH. `transfer.fsckObjects` is on, and `core.fsmonitor` is off globally (enable it per large repo). The Git LFS filter is part of the config.
 - `config/gh`: only the non-default keys (SSH protocol, the `co` alias).
 - `home/.ssh/config`: GitHub uses `~/.ssh/id_ed25519`; machine-specific hosts go in `~/.ssh/config.local`, which it includes. No keys are tracked.
-- `home/.homebrew`: `brew.env` (no analytics, no auto-update, no env hints), read by every brew run, GUI and topgrade included. The two third-party casks (Kiri, HideNotch) are marked `trusted: true` in the Brewfile, so `brew bundle` writes `~/.homebrew/trust.json` itself; that file is machine state, not stowed.
+- `home/.homebrew`: `brew.env` (no analytics, no auto-update, no env hints), read by every brew run, GUI and topgrade included. The third-party tap entries (the Kiri and HideNotch casks, the xcodebuildmcp and peekaboo formulae) are marked `trusted: true` in the Brewfile, so `brew bundle` writes `~/.homebrew/trust.json` itself; that file is machine state, not stowed.
 - `home/.gradle/gradle.properties`: parallel builds, the build cache and the configuration cache. It is stowed from `home/` into `~/.gradle`, Gradle's default user home and the only place it reads user settings.
 - `config-macos/linearmouse`: mice get no acceleration and reversed scrolling; trackpads keep the system settings. `config-macos/mole`: Mole's purge paths and whitelists.
 - `config/fd`, `config/ripgrep`, `config/tealdeer`, `config/topgrade.toml`: CLI tool settings. `make check-config` keeps the fd and ripgrep ignore lists in sync.
@@ -80,13 +82,13 @@ The repo git-ignores and stow-ignores `*.local` files as a guard.
 - `rgf <rg args>`: search with ripgrep, pick a match in fzf, and open it in `$EDITOR` at that line.
 - `venv [dir]`: activate a virtualenv, creating it with `uv` if needed. `venv-off` deactivates it.
 - `venv-auto [dir]`: create the virtualenv if needed, write a `.envrc` that points direnv at it, and run `direnv allow`. It won't edit an existing `.envrc`.
-- `zsh-profile [runs]`: time shell startup. `dots` and `c`: jump to the repo clone and to `~/projects`. `cl` is `claude`.
+- `zsh-profile [runs]`: time shell startup. `dots` and `p`: jump to the repo clone and to `~/projects`. `cl` is `claude`.
 - Vi mode with the usual gaps filled (backspace and `^W` past the insert point, history search on `k`/`j`, `v` edits the line, text objects, block and bar cursors).
 
 ## Toolchains
 
 - **Homebrew** installs everything in the Brewfile, including the zsh plugins, so there's no plugin manager. The login shell is the system `/bin/zsh`.
-- **JavaScript**: Node, pnpm and Bun from Homebrew. **Python**: `uv`. **Ruby**: Homebrew's, gems in `$GEM_HOME`. **Rust**: Homebrew's rustup, toolchains in rustup's default `~/.rustup` so GUI apps find them.
+- **JavaScript**: Node, pnpm and Bun from Homebrew. **Python**: `uv`. **Ruby**: Homebrew's, on the interactive `PATH` only. **Rust**: Homebrew's rustup, toolchains in rustup's default `~/.rustup` so GUI apps find them.
 - **Updates** go through `topgrade`. **Xcode** is installed separately.
 
 More in [docs/macos.md](docs/macos.md#toolchains).

@@ -7,6 +7,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/paths.sh"
 source "$DOTFILES_ROOT/scripts/lib/ui.sh"
 source "$DOTFILES_ROOT/scripts/lib/platform.sh"
 source "$DOTFILES_ROOT/scripts/lib/macos-state.sh"
+source "$DOTFILES_ROOT/scripts/lib/macos-defaults.sh"
 
 enable_firewall() {
     if macos_mdm_managed; then
@@ -81,6 +82,10 @@ enable_firewall_stealth_mode() {
     success "Firewall Stealth Mode enabled"
 }
 
+remote_login_off() {
+    ! macos_remote_login_enabled
+}
+
 disable_remote_login() {
     info "Disabling remote login (SSH server)..."
     sudo -v
@@ -90,7 +95,17 @@ disable_remote_login() {
         warn "Could not change remote login; grant Full Disk Access to your terminal"
         return 1
     }
+
+    if macos_remote_login_enabled; then
+        error "Remote login still reports enabled after the change"
+        return 1
+    fi
+
     success "Remote login disabled"
+}
+
+remote_services_off() {
+    ! macos_screen_sharing_enabled && ! macos_remote_apple_events_enabled
 }
 
 disable_remote_services() {
@@ -111,7 +126,7 @@ disable_remote_services() {
         failed=1
     }
 
-    if ((failed)); then
+    if ((failed)) || ! remote_services_off; then
         error "One or more remote services could not be disabled"
         return 1
     fi
@@ -198,24 +213,48 @@ enable_gatekeeper() {
     success "Gatekeeper enabled"
 }
 
+# Print the privacy defaults, one row per line: owner|domain|key|type|value.
+# owner "root" rows are system files written with sudo; all are world-readable.
+privacy_defaults_rows() {
+    local history="/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist"
+
+    printf '%s\n' \
+        "user|com.apple.CrashReporter|DialogType|string|none" \
+        "user|NSGlobalDomain|NSDocumentSaveNewDocumentsToCloud|bool|false" \
+        "user|com.apple.AdLib|allowApplePersonalizedAdvertising|bool|false" \
+        "user|com.apple.AdLib|allowIdentifierForAdvertising|bool|false" \
+        "root|/Library/Preferences/com.apple.mDNSResponder|NoMulticastAdvertisements|bool|true" \
+        "root|$history|AutoSubmit|bool|false" \
+        "root|$history|ThirdPartyDataSubmit|bool|false"
+}
+
+privacy_defaults_applied() {
+    local owner domain key type value have
+
+    while IFS='|' read -r owner domain key type value; do
+        have="$(defaults read "$domain" "$key" 2>/dev/null)" || return 1
+        macos_defaults_equal "$type" "$value" "$have" || return 1
+    done < <(privacy_defaults_rows)
+}
+
 apply_privacy_defaults() {
+    local owner domain key type value
+
     info "Applying privacy defaults..."
-
-    defaults write com.apple.CrashReporter DialogType -string none
-    defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false
-    defaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool false
-    defaults write com.apple.AdLib allowIdentifierForAdvertising -bool false
-
     sudo -v
-    sudo defaults write /Library/Preferences/com.apple.mDNSResponder \
-        NoMulticastAdvertisements -bool true
 
-    sudo defaults write \
-        "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" \
-        AutoSubmit -bool false
-    sudo defaults write \
-        "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" \
-        ThirdPartyDataSubmit -bool false
+    while IFS='|' read -r owner domain key type value; do
+        if [[ "$owner" == "root" ]]; then
+            sudo defaults write "$domain" "$key" "-$type" "$value"
+        else
+            defaults write "$domain" "$key" "-$type" "$value"
+        fi
+    done < <(privacy_defaults_rows)
+
+    if ! privacy_defaults_applied; then
+        error "Some privacy defaults did not stick; macOS or a profile may reset them"
+        return 1
+    fi
 
     success "Privacy defaults applied"
 }
@@ -337,10 +376,10 @@ main() {
     offer_if_missing "Turn off automatic login?" auto_login_off disable_auto_login "Automatic login already off"
     offer_if_missing "Require your password immediately after the screen locks?" screen_lock_settled require_password_immediately "Screen lock delay already immediate or set by a profile"
 
-    offer "Disable remote login (SSH server)?" disable_remote_login
-    offer "Disable Screen Sharing and Remote Apple Events (breaks IT remote assistance)?" disable_remote_services
+    offer_if_missing "Disable remote login (SSH server)?" remote_login_off disable_remote_login "Remote login already off"
+    offer_if_missing "Disable Screen Sharing and Remote Apple Events (breaks IT remote assistance)?" remote_services_off disable_remote_services "Screen Sharing and Remote Apple Events already off"
     offer_if_missing "Turn off Remote Management (breaks IT remote assistance)?" remote_management_off disable_remote_management "Remote Management already off"
-    offer "Apply privacy defaults (crash reports, ads, analytics, iCloud, Bonjour)?" apply_privacy_defaults
+    offer_if_missing "Apply privacy defaults (crash reports, ads, analytics, iCloud, Bonjour)?" privacy_defaults_applied apply_privacy_defaults "Privacy defaults already applied"
 
     offer_if_missing "Check for updates and auto-install security responses and system data files?" macos_automatic_security_updates_enabled enable_security_updates "Automatic security responses already enabled"
 

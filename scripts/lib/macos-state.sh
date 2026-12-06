@@ -3,16 +3,20 @@
 # doctor scripts. macos-preflight.sh sources this before Homebrew exists and
 # CI runs doctor under /bin/bash, so keep it bash 3.2 compatible.
 
-# Guard against double-sourcing: macos.sh sources both this file and
-# macos-preflight.sh (which sources this file again). Reassigning a readonly
-# would abort under `set -e`.
+# Guard against double-sourcing: a script can source this file directly and
+# again through macos-preflight.sh. Reassigning a readonly would abort under
+# `set -e`.
 [[ -n "${__DOTFILES_MACOS_STATE_LOADED:-}" ]] && return 0
 __DOTFILES_MACOS_STATE_LOADED=1
+
+source "${BASH_SOURCE[0]%/*}/ui.sh"
 
 MACOS_FIREWALL="/usr/libexec/ApplicationFirewall/socketfilterfw"
 readonly MACOS_FIREWALL
 XCODE_APP="${XCODE_APP:-/Applications/Xcode.app}"
 readonly XCODE_APP
+XCODE_CLI_TOOLS_WAIT_TIMEOUT="${XCODE_CLI_TOOLS_WAIT_TIMEOUT:-1800}"
+readonly XCODE_CLI_TOOLS_WAIT_TIMEOUT
 
 DOCK_APPS=(
     "/System/Applications/Apps.app"
@@ -215,10 +219,28 @@ macos_auto_login_enabled() {
         [[ -e /etc/kcpassword ]]
 }
 
-# smbd is disabled in its launchd plist; turning File Sharing on adds an
-# override that `print-disabled` lists as enabled (false on older macOS).
+# True when launchd job $1, which ships disabled in its plist, has been turned
+# on. Turning a sharing service on adds an override that `print-disabled`
+# lists as enabled (false on older macOS); turning it off removes the override
+# or lists it as disabled.
+macos_launchd_job_enabled() {
+    grep -qE "\"${1//./\\.}\" => (enabled|false)" <<<"$(launchctl print-disabled system 2>/dev/null)"
+}
+
 macos_file_sharing_enabled() {
-    launchctl print-disabled system 2>/dev/null | grep -qE '"com\.apple\.smbd" => (enabled|false)'
+    macos_launchd_job_enabled com.apple.smbd
+}
+
+macos_remote_login_enabled() {
+    macos_launchd_job_enabled com.openssh.sshd
+}
+
+macos_screen_sharing_enabled() {
+    macos_launchd_job_enabled com.apple.screensharing
+}
+
+macos_remote_apple_events_enabled() {
+    macos_launchd_job_enabled com.apple.AEServer
 }
 
 macos_printer_sharing_enabled() {
@@ -243,6 +265,34 @@ macos_touch_id_sudo_enabled() {
 
 macos_xcode_cli_tools_installed() {
     xcode-select -p >/dev/null 2>&1
+}
+
+# Install the Xcode Command Line Tools via the GUI installer if missing.
+ensure_xcode_cli_tools() {
+    local waited=0
+
+    if macos_xcode_cli_tools_installed; then
+        info "Xcode Command Line Tools already installed"
+        return 0
+    fi
+
+    info "Requesting Xcode Command Line Tools installation..."
+    # --install opens a GUI installer and returns at once (non-zero if a dialog
+    # is already open), so wait on `xcode-select -p` instead.
+    xcode-select --install 2>/dev/null || true
+
+    info "Waiting for the Command Line Tools installer to finish..."
+    info "Complete the installer dialog if it is still open."
+    while ! macos_xcode_cli_tools_installed; do
+        if ((waited >= XCODE_CLI_TOOLS_WAIT_TIMEOUT)); then
+            error "Timed out after ${XCODE_CLI_TOOLS_WAIT_TIMEOUT}s waiting for Command Line Tools"
+            return 1
+        fi
+        sleep 5
+        ((waited += 5))
+    done
+
+    success "Xcode Command Line Tools installed"
 }
 
 macos_full_xcode_installed() {
