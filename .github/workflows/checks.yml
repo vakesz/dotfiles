@@ -111,18 +111,20 @@ jobs:
         with:
           persist-credentials: false
       # A missing name means the formula or cask was renamed or removed.
-      # Deprecated and disabled entries fail too. Casks are read from the
+      # Deprecated and disabled entries fail too. Names are read from the
       # Brewfile itself because `brew bundle list` drops the tap prefix of
-      # third-party casks (kiri, hidenotch), which then can't be found. Those
-      # taps are added first, and Homebrew only loads their casks once trusted,
+      # third-party casks (kiri, hidenotch), which then can't be found.
+      # Third-party taps (for formulae like xcodebuildmcp and peekaboo too)
+      # are added first, and Homebrew only loads their entries once trusted,
       # so trust what the Brewfile marks `trusted: true`, as brew bundle would.
       - run: |
-          grep -E '^cask "[^"]+", .*trusted: true' Brewfile |
-            sed -E 's/^cask "([^"]+)".*/\1/' | xargs brew trust --cask
-          brew bundle list --file Brewfile --formula | xargs brew info --json=v2 --formula |
-            jq -e '[.formulae[] | select(.deprecated or .disabled) | .full_name] | if length == 0 then true else ("deprecated or disabled formulae: " + join(" ") | halt_error(1)) end'
+          formulae="$(sed -n 's/^brew "\([^"]*\)".*/\1/p' Brewfile)"
           casks="$(sed -n 's/^cask "\([^"]*\)".*/\1/p' Brewfile)"
-          sed -n 's|^\([^/]*/[^/]*\)/.*|\1|p' <<<"$casks" | sort -u | xargs -n1 brew tap
+          sed -n 's|^\([^/]*/[^/]*\)/.*|\1|p' <<<"$formulae"$'\n'"$casks" | sort -u | xargs -n1 brew tap
+          sed -nE 's/^brew "([^"]+)", .*trusted: true.*/\1/p' Brewfile | xargs brew trust --formula
+          sed -nE 's/^cask "([^"]+)", .*trusted: true.*/\1/p' Brewfile | xargs brew trust --cask
+          xargs brew info --json=v2 --formula <<<"$formulae" |
+            jq -e '[.formulae[] | select(.deprecated or .disabled) | .full_name] | if length == 0 then true else ("deprecated or disabled formulae: " + join(" ") | halt_error(1)) end'
           xargs brew info --json=v2 --cask <<<"$casks" |
             jq -e '[.casks[] | select(.deprecated or .disabled) | .token] | if length == 0 then true else ("deprecated or disabled casks: " + join(" ") | halt_error(1)) end'
       - run: brew install stow
