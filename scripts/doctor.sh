@@ -428,6 +428,9 @@ check_macos_spotlight() {
     done < <(macos_spotlight_indexed_home | macos_spotlight_indexed_exclusions)
 
     ((clean)) && pass "no excluded dev paths are indexed"
+    verify "IntelligenceFlow Campo feature flag disabled" \
+        "IntelligenceFlow Campo feature flag not disabled (run scripts/platform/macos-spotlight.sh)" \
+        soft_warn macos_spotlight_campo_disabled
     return 0
 }
 

@@ -44,6 +44,19 @@ MACFUSE_FS="/Library/Filesystems/macfuse.fs"
 OMNIMOUNT_APP="/Applications/Omnimount.app"
 readonly FUSE_T_CASK FUSE_T_LIB MACFUSE_FS OMNIMOUNT_APP
 
+# Feature flag override plist for IntelligenceFlow/Campo. On macOS 27, Campo
+# routes Spotlight through Siri AI (com.apple.campo), which can freeze search;
+# disabling it restores the classic com.apple.Spotlight agent. Revert by
+# removing this plist and rebooting.
+MACOS_INTELLIGENCE_FLOW_PLIST="/Library/Preferences/FeatureFlags/Domain/IntelligenceFlow.plist"
+readonly MACOS_INTELLIGENCE_FLOW_PLIST
+
+# True when IntelligenceFlow's Campo feature flag is disabled and the plist is
+# readable without root (user processes like Spotlight read it directly).
+macos_spotlight_campo_disabled() {
+    [[ "$(plutil -extract Campo.Enabled raw -o - "$MACOS_INTELLIGENCE_FLOW_PLIST" 2>/dev/null)" == "false" ]]
+}
+
 # Paths to keep out of Spotlight, one per line: high-churn dev folders and
 # ~/Library, which holds app data, not things to search. ~/.local/share is
 # still written to by uv, wine and opencode. Only paths that exist are excluded.

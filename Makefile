@@ -29,7 +29,7 @@ macos-omnimount: ## Install or repair Omnimount (ext2/3/4 and NTFS disks)
 macos-office-tweaks: ## Turn off Microsoft AutoUpdate so topgrade updates Office
 	@./scripts/platform/macos-office-tweaks.sh
 
-macos-spotlight: ## Add the dev paths to the Spotlight Privacy list
+macos-spotlight: ## Configure Spotlight Privacy exclusions and macOS 27 freeze workaround
 	@./scripts/platform/macos-spotlight.sh
 
 linux: ## Run the Linux / WSL platform setup on its own

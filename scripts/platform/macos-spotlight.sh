@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Keep high-churn dev paths out of Spotlight with the Search Privacy list.
-# macos.sh runs this, and it can also run alone.
+# Spotlight tweaks: keep high-churn dev paths out of Spotlight with the Search
+# Privacy list, and disable the IntelligenceFlow Campo feature flag to stop
+# Spotlight freezes on macOS 27. macos.sh runs this, and it can also run alone.
 
 set -euo pipefail
 
@@ -111,10 +112,42 @@ configure_spotlight_exclusions() {
     info "Spotlight re-indexes in the background, so searches may be incomplete for a while; make doctor reports anything that stays indexed"
 }
 
+# On macOS 27, the IntelligenceFlow/Campo feature flag routes Spotlight through
+# the Apple Intelligence / Siri AI UI (com.apple.campo / Siri AI.app) instead of
+# the classic com.apple.Spotlight agent; when Campo hangs, Spotlight freezes.
+# Disabling the flag restores the classic Spotlight agent (requires a reboot;
+# logging out is not enough for launchd feature flags).
+#
+# `defaults write` creates FeatureFlags directories as 0700 and plists as 0600,
+# so ensure they are world-readable for user processes.
+#
+# Revert with:
+#   sudo rm /Library/Preferences/FeatureFlags/Domain/IntelligenceFlow.plist
+# followed by a reboot.
+disable_spotlight_campo() {
+    local domain_dir="${MACOS_INTELLIGENCE_FLOW_PLIST%/*}"
+    local domain="${MACOS_INTELLIGENCE_FLOW_PLIST%.plist}"
+
+    info "Disabling IntelligenceFlow Campo feature flag (stops macOS 27 Spotlight freezes)..."
+    sudo -v
+    sudo install -d -m 755 -o root -g wheel "${domain_dir%/*}" "$domain_dir"
+    sudo defaults write "$domain" Campo -dict-add Enabled -bool NO
+    sudo chmod 644 "$MACOS_INTELLIGENCE_FLOW_PLIST"
+
+    if ! macos_spotlight_campo_disabled; then
+        error "IntelligenceFlow Campo feature flag did not stick after the change"
+        return 1
+    fi
+
+    success "IntelligenceFlow Campo feature flag disabled"
+    info "Reboot for the Spotlight feature flag change to take full effect"
+}
+
 main() {
     require_platform macos
 
     offer_if_missing "Add high-churn dev paths to the Spotlight Privacy list?" spotlight_exclusions_applied configure_spotlight_exclusions "Spotlight Privacy list already complete"
+    offer_if_missing "Disable IntelligenceFlow Campo feature flag (stops macOS 27 Spotlight freezes)?" macos_spotlight_campo_disabled disable_spotlight_campo "IntelligenceFlow Campo feature flag already disabled"
 }
 
 main "$@"
