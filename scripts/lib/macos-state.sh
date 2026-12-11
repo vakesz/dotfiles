@@ -57,6 +57,40 @@ macos_spotlight_campo_disabled() {
     [[ "$(plutil -extract Campo.Enabled raw -o - "$MACOS_INTELLIGENCE_FLOW_PLIST" 2>/dev/null)" == "false" ]]
 }
 
+# User-domain launchd agents macos-hardening.sh disables: telemetry and
+# advertising collectors, then Apple Intelligence and Siri background
+# services. doctor.sh checks the same lists. Deliberately excluded:
+# parsecd and suggestd (Spotlight and Mail suggestions), photoanalysisd and
+# mediaanalysisd (Photos search), and every com.apple.*daemon* (system
+# domain; with SIP on macOS restarts them regardless).
+MACOS_TELEMETRY_AGENTS=(
+    com.apple.analyticsagent
+    com.apple.geoanalyticsd
+    com.apple.inputanalyticsd
+    com.apple.feedbackd
+    com.apple.ap.adprivacyd
+    com.apple.ap.promotedcontentd
+    com.apple.tipsd
+)
+MACOS_AI_AGENTS=(
+    com.apple.siriknowledged
+    com.apple.siriactionsd
+    com.apple.siriinferenced
+    com.apple.sirittsd
+    com.apple.generativeexperiencesd
+    com.apple.intelligenceflowd
+    com.apple.intelligencecontextd
+    com.apple.intelligencetasksd
+    com.apple.imageplaygroundd
+    com.apple.intelligenceplatformd
+    com.apple.knowledgeconstructiond
+    com.apple.spotlightknowledged
+    com.apple.visualintelligenced
+    com.apple.callintelligenced
+)
+# shellcheck disable=SC2034 # read by macos-hardening.sh and doctor.sh
+readonly MACOS_TELEMETRY_AGENTS MACOS_AI_AGENTS
+
 # Paths to keep out of Spotlight, one per line: high-churn dev folders and
 # ~/Library, which holds app data, not things to search. ~/.local/share is
 # still written to by uv, wine and opencode. Only paths that exist are excluded.
@@ -232,6 +266,42 @@ macos_launchd_job_enabled() {
 macos_file_sharing_enabled() {
     macos_launchd_job_enabled com.apple.smbd
 }
+
+# True when launchd job $1 is disabled in the user's gui domain. The override
+# database prints disabled jobs as "label" => disabled (true on older macOS).
+macos_launchd_agent_disabled() {
+    grep -qE "\"${1//./\\.}\" => (disabled|true)" <<<"$(launchctl print-disabled "gui/$(id -u)" 2>/dev/null)"
+}
+
+# True when every label in "$@" is disabled in the user's gui domain.
+macos_agents_disabled() {
+    local label=""
+
+    for label in "$@"; do
+        macos_launchd_agent_disabled "$label" || return 1
+    done
+}
+
+macos_guest_account_enabled() {
+    [[ "$(defaults read /Library/Preferences/com.apple.loginwindow GuestEnabled 2>/dev/null)" == "1" ]]
+}
+
+macos_guest_account_off() {
+    ! macos_guest_account_enabled
+}
+
+macos_airdrop_contacts_only() {
+    [[ "$(defaults read com.apple.sharingd DiscoverableMode 2>/dev/null)" == "Contacts Only" ]]
+}
+
+macos_wake_for_network_enabled() {
+    pmset -g 2>/dev/null | grep -Eq '^ *womp +1'
+}
+
+macos_wake_for_network_disabled() {
+    ! macos_wake_for_network_enabled
+}
+
 
 macos_remote_login_enabled() {
     macos_launchd_job_enabled com.openssh.sshd

@@ -17,8 +17,9 @@ PMSET_BATT_DISPLAYSLEEP=15
 PMSET_AC_SLEEP=0
 PMSET_AC_DISPLAYSLEEP=60
 PMSET_POWERNAP=0
+PMSET_WAKE_NETWORK=0
 readonly ASSETS_DIR MACOS_COMPUTER_NAME MACOS_HOST_NAME
-readonly PMSET_BATT_SLEEP PMSET_BATT_DISPLAYSLEEP PMSET_AC_SLEEP PMSET_AC_DISPLAYSLEEP PMSET_POWERNAP
+readonly PMSET_BATT_SLEEP PMSET_BATT_DISPLAYSLEEP PMSET_AC_SLEEP PMSET_AC_DISPLAYSLEEP PMSET_POWERNAP PMSET_WAKE_NETWORK
 
 # True when Rosetta's auto-update package is installed.
 rosetta_installed() {
@@ -72,7 +73,7 @@ apply_macos_defaults() {
             com.apple.dock | com.apple.spaces)
                 restart_dock=1
                 ;;
-            com.apple.screencapture | com.apple.Siri | com.apple.assistant.support)
+            com.apple.screencapture | com.apple.Siri | com.apple.assistant.support | com.apple.WindowManager)
                 restart_ui=1
                 ;;
             NSGlobalDomain)
@@ -93,7 +94,10 @@ apply_macos_defaults() {
 
     ((restart_finder)) && { killall Finder 2>/dev/null || true; }
     ((restart_dock)) && { killall Dock 2>/dev/null || true; }
-    ((restart_ui)) && { killall SystemUIServer 2>/dev/null || true; }
+    ((restart_ui)) && {
+        killall SystemUIServer 2>/dev/null || true
+        killall WindowManager 2>/dev/null || true
+    }
 
     while IFS='|' read -r scope domain key type value have; do
         error "$domain $key is still $have, expected $value"
@@ -137,10 +141,12 @@ power_management_configured() {
         [[ "$(pmset_value "Battery Power" sleep "$custom")" == "$PMSET_BATT_SLEEP" ]] || return 1
         [[ "$(pmset_value "Battery Power" displaysleep "$custom")" == "$PMSET_BATT_DISPLAYSLEEP" ]] || return 1
         [[ "$(pmset_value "Battery Power" powernap "$custom")" == "$PMSET_POWERNAP" ]] || return 1
+        [[ "$(pmset_value "Battery Power" womp "$custom")" == "$PMSET_WAKE_NETWORK" ]] || return 1
     fi
     [[ "$(pmset_value "AC Power" sleep "$custom")" == "$PMSET_AC_SLEEP" ]] || return 1
     [[ "$(pmset_value "AC Power" displaysleep "$custom")" == "$PMSET_AC_DISPLAYSLEEP" ]] || return 1
-    [[ "$(pmset_value "AC Power" powernap "$custom")" == "$PMSET_POWERNAP" ]]
+    [[ "$(pmset_value "AC Power" powernap "$custom")" == "$PMSET_POWERNAP" ]] || return 1
+    [[ "$(pmset_value "AC Power" womp "$custom")" == "$PMSET_WAKE_NETWORK" ]]
 }
 
 configure_power_management() {
@@ -152,6 +158,8 @@ configure_power_management() {
     fi
     sudo pmset -c sleep "$PMSET_AC_SLEEP" displaysleep "$PMSET_AC_DISPLAYSLEEP"
     sudo pmset -a powernap "$PMSET_POWERNAP"
+    # Nothing wakes this Mac from the network to reach shared files.
+    sudo pmset -a womp "$PMSET_WAKE_NETWORK"
 
     if ! power_management_configured; then
         error "Power management settings did not stick after the change"
@@ -451,7 +459,7 @@ main() {
 
     # Both scripts ask for confirmation themselves.
     "$DOTFILES_ROOT/scripts/platform/macos-hardening.sh" || warn "macOS hardening did not complete"
-    "$DOTFILES_ROOT/scripts/platform/macos-office-tweaks.sh" || warn "Microsoft updater tweaks did not complete"
+    "$DOTFILES_ROOT/scripts/platform/macos-office-tweaks.sh" || warn "Microsoft tweaks did not complete"
 
     success "macOS setup complete"
 }

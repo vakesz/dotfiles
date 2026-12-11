@@ -296,6 +296,12 @@ check_macos_security() {
     else
         pass "Automatic login is off"
     fi
+    verify "Guest account is off" "Guest account is on (run scripts/platform/macos-hardening.sh)" \
+        fail macos_guest_account_off
+    verify "AirDrop is contacts only" "AirDrop is discoverable by everyone nearby (run scripts/platform/macos-hardening.sh)" \
+        soft_warn macos_airdrop_contacts_only
+    verify "Wake for network access is off" "Wake for network access is on (run scripts/platform/macos.sh)" \
+        soft_warn macos_wake_for_network_disabled
     verify "Automatic update checks, downloads and security responses enabled" \
         "Automatic update checks, downloads or security responses are not all on (run scripts/platform/macos-hardening.sh; MDM may manage these)" \
         soft_warn macos_automatic_security_updates_enabled
@@ -434,6 +440,109 @@ check_macos_spotlight() {
     return 0
 }
 
+# The prefs scripts/platform/macos-office-tweaks.sh sets. A manual profile
+# can pin the same values, which still reads true here.
+check_macos_office() {
+    local have=""
+
+    section "Microsoft Office"
+
+    have="$(defaults read com.microsoft.office OfficeExperiencesAnalyzingContentPreference 2>/dev/null)"
+    if macos_defaults_equal bool false "$have"; then
+        pass "Office content analysis opted out"
+    else
+        soft_warn "OfficeExperiencesAnalyzingContentPreference is not false (run scripts/platform/macos-office-tweaks.sh)"
+    fi
+
+    have="$(defaults read com.microsoft.autoupdate2 HowToCheck 2>/dev/null)"
+    verify "Microsoft AutoUpdate checks manually" \
+        "Microsoft AutoUpdate HowToCheck is ${have:-unset}, not Manual (run scripts/platform/macos-office-tweaks.sh)" \
+        soft_warn test "$have" = "Manual"
+}
+
+# The user-agent groups scripts/platform/macos-hardening.sh disables, plus
+# third-party background items whose program no longer exists (leftovers of
+# uninstalled apps). Report only: on a managed Mac most third-party items
+# are work tooling (Citrix, GlobalProtect, Intune) and stay.
+check_macos_background_agents() {
+    local folder="" file="" label="" program="" count=0 leftover=0
+
+    section "Background agents"
+
+    verify "Telemetry and advertising background agents disabled" \
+        "Some telemetry background agents are enabled (run scripts/platform/macos-hardening.sh)" \
+        soft_warn macos_agents_disabled "${MACOS_TELEMETRY_AGENTS[@]}"
+    verify "Apple Intelligence background agents disabled" \
+        "Some Apple Intelligence background agents are enabled (run scripts/platform/macos-hardening.sh)" \
+        soft_warn macos_agents_disabled "${MACOS_AI_AGENTS[@]}"
+
+    for folder in "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons; do
+        [[ -d "$folder" ]] || continue
+        for file in "$folder"/*.plist; do
+            [[ -e "$file" ]] || continue
+            label="$(plutil -extract Label raw -o - "$file" 2>/dev/null)" || continue
+            case "$label" in
+                com.apple.*) continue ;;
+            esac
+            count=$((count + 1))
+            program="$(plutil -extract ProgramArguments.0 raw -o - "$file" 2>/dev/null)" ||
+                program="$(plutil -extract Program raw -o - "$file" 2>/dev/null)" || program=""
+            if [[ "$program" == /* && ! -e "$program" ]]; then
+                soft_warn "leftover background item $label: $program is missing (remove $file or reinstall its app)"
+                leftover=1
+            fi
+        done
+    done
+
+    ((leftover == 0)) && pass "all $count third-party background programs are present"
+}
+
+# Report one regenerable storage hog when $1 exceeds $2 KiB; true when clean.
+storage_over_threshold() {
+    local kib=""
+
+    [[ -d "$1" ]] || return 0
+    kib="$(du -sk "$1" 2>/dev/null | awk '{print $1}')"
+    [[ "$kib" =~ ^[0-9]+$ ]] || return 0
+    ((kib > $2)) || return 0
+    soft_warn "$3 is $((kib / 1024)) MiB (regenerable; run: mo clean)"
+    return 1
+}
+
+# Regenerable storage the debloat tools clean up, reported only: doctor
+# never deletes. Thresholds stay generous so normal caches pass quietly.
+check_macos_storage() {
+    local clean=1 snapshots="" unavailable="" os=""
+
+    section "Storage"
+
+    storage_over_threshold "$HOME/Library/Developer/Xcode/DerivedData" 5242880 "Xcode DerivedData" || clean=0
+    storage_over_threshold "$HOME/Library/Application Support/com.apple.wallpaper/aerials/videos" 1048576 "Aerial wallpaper videos" || clean=0
+    storage_over_threshold "$HOME/Library/iTunes/iPhone Software Updates" 1048576 "iPhone software updates" || clean=0
+    storage_over_threshold "$HOME/Library/iTunes/iPad Software Updates" 1048576 "iPad software updates" || clean=0
+
+    for os in iOS watchOS tvOS visionOS; do
+        storage_over_threshold "$HOME/Library/Developer/Xcode/$os DeviceSupport" 2097152 "$os DeviceSupport" || clean=0
+    done
+
+    if has_command xcrun; then
+        unavailable="$(xcrun simctl list devices unavailable 2>/dev/null | grep -Ec '\([0-9A-Fa-f-]{36}\)' || true)"
+        [[ "$unavailable" =~ ^[0-9]+$ ]] && ((unavailable > 0)) && {
+            soft_warn "$unavailable unavailable simulator(s) (delete with: xcrun simctl delete unavailable)"
+            clean=0
+        }
+    fi
+
+    snapshots="$(tmutil listlocalsnapshots / 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')"
+    [[ "$snapshots" =~ ^[0-9]+$ ]] && ((snapshots > 0)) && {
+        soft_warn "$snapshots Time Machine local snapshot(s) (delete with: tmutil deletelocalsnapshots <date>)"
+        clean=0
+    }
+
+    ((clean)) && pass "no large regenerable storage (DerivedData, device support, aerials, iOS updates, simulators, snapshots)"
+    return 0
+}
+
 print_summary() {
     section "Summary"
     printf '  %d passed, %d failed, %d warnings\n\n' "$PASS_COUNT" "$FAIL_COUNT" "$WARN_COUNT"
@@ -508,6 +617,9 @@ main() {
         check_macos_filesystems
         check_macos_security
         check_macos_spotlight
+        check_macos_office
+        check_macos_background_agents
+        check_macos_storage
     fi
 
     print_summary

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Disable Microsoft AutoUpdate for Office and Teams so topgrade handles updates.
+# Disable Microsoft AutoUpdate for Office and Teams so topgrade handles updates,
+# and opt Office out of analyzing content.
 
 set -euo pipefail
 
@@ -46,6 +47,26 @@ mau_agents_removed() {
 
 mau_tweaks_applied() {
     mau_prefs_applied && mau_agents_removed
+}
+
+# Office itself, as opposed to its updater: opt out of Office experiences
+# analyzing content.
+office_prefs_rows() {
+    printf '%s\n' \
+        "OfficeExperiencesAnalyzingContentPreference|bool|false"
+}
+
+office_prefs_applied() {
+    local key type value have
+
+    while IFS='|' read -r key type value; do
+        have="$(defaults read com.microsoft.office "$key" 2>/dev/null)" || return 1
+        macos_defaults_equal "$type" "$value" "$have" || return 1
+    done < <(office_prefs_rows)
+}
+
+office_tweaks_applied() {
+    mau_tweaks_applied && office_prefs_applied
 }
 
 # Unload one launchd plist from launchd domain $1, then delete the file.
@@ -99,25 +120,38 @@ remove_microsoft_autoupdate() {
     success "MAU LaunchAgents removed"
 }
 
+apply_office_prefs() {
+    local key type value
+
+    info "Applying Office preferences..."
+
+    while IFS='|' read -r key type value; do
+        defaults write com.microsoft.office "$key" "-$type" "$value"
+    done < <(office_prefs_rows)
+
+    success "Office preferences applied"
+}
+
 apply_office_tweaks() {
     # Preferences first, so an interrupted run still leaves the updater disabled.
     mau_prefs_applied || apply_mau_prefs
+    office_prefs_applied || apply_office_prefs
     mau_agents_removed || remove_microsoft_autoupdate
 
-    if ! mau_tweaks_applied; then
-        error "Microsoft updater tweaks did not stick after the change"
+    if ! office_tweaks_applied; then
+        error "Microsoft tweaks did not stick after the change"
         return 1
     fi
 
-    success "Microsoft updater tweaks complete"
+    success "Microsoft tweaks complete"
 }
 
 main() {
     require_platform macos
 
-    info "Microsoft updater tweaks (Office / Teams)"
+    info "Microsoft tweaks (Office / Teams)"
 
-    offer_if_missing "Apply Microsoft updater tweaks now?" mau_tweaks_applied apply_office_tweaks "Microsoft updater tweaks already applied"
+    offer_if_missing "Apply Microsoft tweaks now?" office_tweaks_applied apply_office_tweaks "Microsoft tweaks already applied"
 }
 
 main "$@"

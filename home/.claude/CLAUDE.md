@@ -43,12 +43,9 @@ As lead:
 
 - Run git as plain, standalone commands from the cwd, one per call: `git
 status`, then `git add -A`, then `git commit -m ...`. A worktree-isolated
-  agent's shell refuses git it cannot verify stays inside the worktree: git
-  after `cd`, inside `$(...)`, loops, pipes or `&&` chains, or with `-C`.
-- Change files with the Edit tool (Write for new or fully rewritten files):
-  it reports a missed match instead of writing a wrong file. For a
-  structural rewrite across many files, use `ast-grep run -p PATTERN -r
-after`cd`, inside`$(...)`, loops, pipes or`&&` chchains, or with`-C`.
+  agent's shell refuses git commands it cannot verify stay inside the
+  worktree: git after `cd`, inside `$(...)`, loops, pipes or `&&` chains,
+  or with `-C`.
 - Change files with the Edit tool (Write for new or fully rewritten files):
   it reports a missed match instead of writing a wrong file. For a
   structural rewrite across many files, use `ast-grep run -p PATTERN -r

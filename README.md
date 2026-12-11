@@ -64,7 +64,7 @@ Shell policy: `install.sh`, `bootstrap.sh`, `scripts/doctor.sh` (CI runs it with
 - `home/.gradle/gradle.properties`: parallel builds, the build cache and the configuration cache. It is stowed from `home/` into `~/.gradle`, Gradle's default user home and the only place it reads user settings.
 - `config-macos/linearmouse`: mice get no acceleration and reversed scrolling; trackpads keep the system settings. `config-macos/mole`: Mole's purge paths and whitelists.
 - `config/fd`, `config/ripgrep`, `config/tealdeer`, `config/topgrade.toml`: CLI tool settings. `make check-config` keeps the fd and ripgrep ignore lists in sync.
-- `home/.claude`: Claude Code's global CLAUDE.md, settings (including `permissions.deny` for `~/.ssh`, `.env` files, keychain reads and force pushes) and agents.
+- `home/.claude`: Claude Code's global CLAUDE.md, settings (including `permissions.deny` for `~/.ssh`, `.env` files, keychain reads and force pushes) and agents. Its `SessionStart` hook runs Rex's internal session-start for Claude (`rex __internal session-start --agent claude`, 5s timeout, output discarded); it no-ops silently when `rex` is not installed.
 
 ### Machine-local overrides
 

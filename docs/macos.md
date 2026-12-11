@@ -20,11 +20,12 @@ Each sub-script asks for confirmation itself and has its own target: `make macos
 `scripts/platform/macos-hardening.sh` (`make macos-hardening`), drawn from the drduh macOS security guide. It offers:
 
 - the application firewall, Stealth Mode, and asking before signed software accepts connections (the signed-software allowlist off)
-- FileVault (prints a recovery key you must save), Gatekeeper, automatic login off
+- FileVault (prints a recovery key you must save), Gatekeeper, automatic login off, and the guest account off
 - a password required immediately after the screen locks
 - Remote Management off (this breaks IT remote assistance) and remote login and sharing off
 - update checks, with security responses and system data files installed automatically (all four SoftwareUpdate keys)
-- privacy defaults and the Homebrew analytics opt-out
+- privacy defaults (also AirDrop contacts only, Siri and search sharing off, Look Up suggestions off, and Firefox telemetry off) and the Homebrew analytics opt-out
+- telemetry and advertising background agents off, and Apple Intelligence and Siri background agents off, in the user domain only (`launchctl disable`; undo with `launchctl enable`). Shortcuts suggestions and semantic Spotlight knowledge stop updating. `generativeexperiencesd` is left on while `campo` is loaded, because campo then retries model lookups in a tight loop; reboot after [Spotlight](#spotlight) and re-run. Deliberately kept enabled: `parsecd`, `suggestd`, and the Photos analysis agents, plus every system daemon (with SIP on, macOS restarts those anyway, and mass-disabling launchd services — as some debloat tools do — breaks FSKit filesystems, dictation, Quick Look thumbnails, and Continuity)
 
 On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridden by a profile. The script warns and treats a profile-set value as settled.
 
@@ -37,7 +38,7 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 
 ## Office tweaks
 
-`scripts/platform/macos-office-tweaks.sh` turns off Microsoft AutoUpdate for Office and Teams so `topgrade` handles their updates.
+`scripts/platform/macos-office-tweaks.sh` turns off Microsoft AutoUpdate for Office and Teams so `topgrade` handles their updates, and sets `OfficeExperiencesAnalyzingContentPreference` to false in `com.microsoft.office` so Office does not analyze content.
 
 ## Omnimount
 
@@ -45,7 +46,7 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 
 ## Doctor
 
-`make doctor` on macOS also checks the Brewfile, system tooling, macOS defaults drift, the Rust install, security (FileVault, SIP, Gatekeeper, auto-login, Remote Management, the firewall signed-software allowlist, sharing, update checks), Filesystems (FUSE-T and Omnimount) and Spotlight (indexing and the `Campo` feature flag). In CI only `--only stow` runs: FileVault is off on a hosted runner and the Brewfile commands aren't installed.
+`make doctor` on macOS also checks the Brewfile, system tooling, macOS defaults drift, the Rust install, security (FileVault, SIP, Gatekeeper, auto-login, the guest account, AirDrop contacts only, wake for network access, Remote Management, the firewall signed-software allowlist, sharing, update checks), Filesystems (FUSE-T and Omnimount), Spotlight (indexing and the `Campo` feature flag), Microsoft Office (content-analysis opt-out and manual AutoUpdate), background agents (the telemetry and Apple Intelligence groups, plus third-party items whose program is missing), and Storage (large regenerable hogs: DerivedData, device support, aerial wallpapers, iOS/iPad update files, unavailable simulators, Time Machine local snapshots). The last two sections only report. In CI only `--only stow` runs: FileVault is off on a hosted runner and the Brewfile commands aren't installed.
 
 ## Toolchains
 

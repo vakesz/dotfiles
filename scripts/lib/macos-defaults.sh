@@ -34,6 +34,7 @@ macos_defaults_rows() {
         "user|com.apple.finder|FXInfoPanesExpanded:Privileges|bool|true"
         # SCcf: search the current folder. PfHm: new windows open at $HOME.
         "user|com.apple.finder|FXDefaultSearchScope|string|SCcf"
+        "user|com.apple.finder|_FXShowPosixPathInTitle|bool|false"
         "user|com.apple.finder|NewWindowTarget|string|PfHm"
         "user|com.apple.finder|NewWindowTargetPath|string|file://$HOME/"
 
@@ -51,7 +52,9 @@ macos_defaults_rows() {
 
         # Panels
         "user|NSGlobalDomain|NSNavPanelExpandedStateForSaveMode|bool|true"
+        "user|NSGlobalDomain|NSNavPanelExpandedStateForSaveMode2|bool|true"
         "user|NSGlobalDomain|PMPrintingExpandedStateForPrint|bool|true"
+        "user|NSGlobalDomain|PMPrintingExpandedStateForPrint2|bool|true"
         "user|NSGlobalDomain|NSWindowShouldDragOnGesture|bool|true"
 
         # Trackpad. The built-in trackpad and a Magic Trackpad use separate domains.
@@ -71,6 +74,9 @@ macos_defaults_rows() {
         "user|com.apple.dock|autohide|bool|false"
         "user|com.apple.dock|show-recents|bool|false"
         "user|com.apple.dock|size-immutable|bool|true"
+        # Dock icons bounce asking for attention. launchanim (launch bounce)
+        # further below is a separate setting and stays on.
+        "user|com.apple.dock|no-bouncing|bool|false"
 
         # Mission Control
         "user|com.apple.dock|mru-spaces|bool|false"
@@ -79,10 +85,17 @@ macos_defaults_rows() {
         # false turns "Displays have separate Spaces" on. Applies after logging out.
         "user|com.apple.spaces|spans-displays|bool|false"
 
+        # Desktop: clicking the wallpaper hides every window (the stock
+        # behaviour), and desktop and Stage Manager widgets stay hidden.
+        "user|com.apple.WindowManager|EnableStandardClickToShowDesktop|bool|true"
+        "user|com.apple.WindowManager|StandardHideWidgets|bool|true"
+        "user|com.apple.WindowManager|StageManagerHideWidgets|bool|true"
+
         # Screenshots
         "user|com.apple.screencapture|location|string|$HOME/Desktop"
         "user|com.apple.screencapture|type|string|png"
         "user|com.apple.screencapture|disable-shadow|bool|true"
+        "user|com.apple.screencapture|show-thumbnail|bool|true"
 
         # Sandboxed Safari ignores this; use Safari > Settings > Advanced instead.
         "user|NSGlobalDomain|WebKitDeveloperExtras|bool|true"
@@ -95,11 +108,13 @@ macos_defaults_rows() {
         "user|com.apple.tips|CloudKitSyncingEnabled|bool|false"
         "user|com.apple.tips|NotificationsEnabled|bool|false"
 
-        # Siri off, with no menu bar icon and no "Hey Siri". Apple Intelligence
-        # has no supported defaults key; turn it off in System Settings.
+        # Siri off, with no menu bar icon and no "Hey Siri", and no inline
+        # text predictions. Turning all of Apple Intelligence off would need
+        # a configuration profile; these scripts deliberately don't install one.
         "user|com.apple.assistant.support|Assistant Enabled|bool|false"
         "user|com.apple.Siri|StatusMenuVisible|bool|false"
         "user|com.apple.Siri|VoiceTriggerUserEnabled|bool|false"
+        "user|NSGlobalDomain|NSAutomaticInlinePredictionEnabled|bool|false"
 
         # Animation
         "user|com.apple.dock|launchanim|bool|true"
@@ -108,6 +123,9 @@ macos_defaults_rows() {
 
         # Time Machine
         "user|com.apple.TimeMachine|DoNotOfferNewDisksForBackup|bool|true"
+
+        # Photos does not open when a phone or camera connects.
+        "user|com.apple.ImageCapture|disableHotPlug|bool|true"
     )
 
     # Hot corners: 0 means no action.
