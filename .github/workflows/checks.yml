@@ -117,7 +117,12 @@ jobs:
       # Third-party taps (for formulae like xcodebuildmcp and peekaboo too)
       # are added first, and Homebrew only loads their entries once trusted,
       # so trust what the Brewfile marks `trusted: true`, as brew bundle would.
+      # `brew update` first: `brew info` never auto-updates and runners set
+      # HOMEBREW_NO_AUTO_UPDATE, so it would read the API cache baked into
+      # the runner image and report a cask/formula added after that image
+      # was built (rex-app, on the older macos-latest image) as unavailable.
       - run: |
+          brew update
           formulae="$(sed -n 's/^brew "\([^"]*\)".*/\1/p' Brewfile)"
           casks="$(sed -n 's/^cask "\([^"]*\)".*/\1/p' Brewfile)"
           sed -n 's|^\([^/]*/[^/]*\)/.*|\1|p' <<<"$formulae"$'\n'"$casks" | sort -u | xargs -n1 brew tap
