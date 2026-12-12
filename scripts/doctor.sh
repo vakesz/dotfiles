@@ -437,6 +437,15 @@ check_macos_spotlight() {
     verify "IntelligenceFlow Campo feature flag disabled" \
         "IntelligenceFlow Campo feature flag not disabled (run scripts/platform/macos-spotlight.sh)" \
         soft_warn macos_spotlight_campo_disabled
+    verify "Apple Intelligence opted out" \
+        "Apple Intelligence opt-in entries still on (run scripts/platform/macos-spotlight.sh)" \
+        soft_warn macos_ai_opted_out
+    verify "CoreSpotlight app receivers off" \
+        "Apps still donate to CoreSpotlight (run scripts/platform/macos-spotlight.sh)" \
+        soft_warn macos_spotlight_receivers_off
+    verify "Spotlight clipboard history off" \
+        "Spotlight clipboard history still enabled (run scripts/platform/macos-spotlight.sh)" \
+        soft_warn macos_spotlight_history_off
     return 0
 }
 

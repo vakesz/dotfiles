@@ -59,10 +59,12 @@ macos_spotlight_campo_disabled() {
 
 # User-domain launchd agents macos-hardening.sh disables: telemetry and
 # advertising collectors, then Apple Intelligence and Siri background
-# services. doctor.sh checks the same lists. Deliberately excluded:
-# parsecd and suggestd (Spotlight and Mail suggestions), photoanalysisd and
-# mediaanalysisd (Photos search), and every com.apple.*daemon* (system
-# domain; with SIP on macOS restarts them regardless).
+# services. doctor.sh checks the same lists, and macos-spotlight.sh
+# disables the AI list as part of turning AI/CoreSpotlight indexing off.
+# That stops Spotlight and Mail suggestions (parsecd, suggestd) and Photos
+# search and memories (photoanalysisd, mediaanalysisd) updating. Deliberately
+# excluded: every com.apple.*daemon* (system domain; with SIP on macOS
+# restarts them regardless).
 MACOS_TELEMETRY_AGENTS=(
     com.apple.analyticsagent
     com.apple.geoanalyticsd
@@ -85,8 +87,14 @@ MACOS_AI_AGENTS=(
     com.apple.intelligenceplatformd
     com.apple.knowledgeconstructiond
     com.apple.spotlightknowledged
+    com.apple.spotlightknowledged.importer
+    com.apple.spotlightknowledged.updater
     com.apple.visualintelligenced
     com.apple.callintelligenced
+    com.apple.parsecd
+    com.apple.suggestd
+    com.apple.photoanalysisd
+    com.apple.mediaanalysisd
 )
 # shellcheck disable=SC2034 # read by macos-hardening.sh and doctor.sh
 readonly MACOS_TELEMETRY_AGENTS MACOS_AI_AGENTS
@@ -125,6 +133,43 @@ macos_spotlight_indexed_exclusions() {
         { for (i = 1; i <= n; i++) if ($0 == prefixes[i] || index($0, prefixes[i] "/") == 1) { hits[i]++; break } }
         END { for (i = 1; i <= n; i++) if (hits[i]) printf "%d\t%s\n", hits[i], prefixes[i] }
     ' <(while IFS= read -r path; do [[ -d "$path" ]] && printf '%s\n' "$path"; done < <(macos_spotlight_exclusion_paths)) -
+}
+
+# True when no numeric entry in the Apple Intelligence opt-in dict is on.
+# The dict mixes bools (a per-account numeric key, auto_opt_in,
+# opted_in_buddy) with an OS-version string, so any remaining "= 1;" entry
+# means opted in.
+macos_ai_opted_out() {
+    local dict=""
+
+    dict="$(defaults read com.apple.CloudSubscriptionFeatures.optIn 2>/dev/null)" || return 1
+    [[ -n "$dict" ]] || return 1
+    ! grep -q '= 1;' <<<"$dict"
+}
+
+# True when no app feeds CoreSpotlight. An absent dict means nothing has
+# registered as a receiver yet, which counts as off.
+macos_spotlight_receivers_off() {
+    local dict=""
+
+    dict="$(defaults read com.apple.corespotlightui CSReceiverBundleIdentifierState 2>/dev/null)" || return 0
+    ! grep -q '= 1;' <<<"$dict"
+}
+
+# True when Spotlight clipboard history stays off. The wipe flag is a
+# one-shot (corespotlightd clears it after wiping), so only the durable
+# enabled key counts here.
+macos_spotlight_history_off() {
+    [[ "$(defaults read com.apple.Spotlight PasteboardHistoryEnabled 2>/dev/null)" == "0" ]]
+}
+
+# True when the opt-in, receivers and clipboard history are off and every
+# AI background agent is disabled in the user domain.
+macos_ai_indexing_off() {
+    macos_ai_opted_out &&
+        macos_spotlight_receivers_off &&
+        macos_spotlight_history_off &&
+        macos_agents_disabled "${MACOS_AI_AGENTS[@]}"
 }
 
 # True on Apple Silicon, including under Rosetta (unlike `uname -m`).
@@ -301,7 +346,6 @@ macos_wake_for_network_enabled() {
 macos_wake_for_network_disabled() {
     ! macos_wake_for_network_enabled
 }
-
 
 macos_remote_login_enabled() {
     macos_launchd_job_enabled com.openssh.sshd

@@ -11,7 +11,7 @@
 # scripts/doctor.sh and scripts/lib may assume bash 5.
 brew "bash"
 brew "direnv"
-cask "ghostty"
+cask "rex-app"
 brew "starship"
 brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
@@ -123,11 +123,13 @@ brew "squashfs"
 
 # Filesystems
 cask "fuse-t"
+brew "e2fsprogs"
 
 # Android development
 cask "android-commandlinetools"
 
 # AI tools
+cask "antigravity-cli"
 cask "claude-code@latest"
 cask "codexbar"
 cask "codex"

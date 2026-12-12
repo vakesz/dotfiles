@@ -109,12 +109,21 @@ macos_defaults_rows() {
         "user|com.apple.tips|NotificationsEnabled|bool|false"
 
         # Siri off, with no menu bar icon and no "Hey Siri", and no inline
-        # text predictions. Turning all of Apple Intelligence off would need
-        # a configuration profile; these scripts deliberately don't install one.
+        # text predictions. Apple Intelligence opt-out flips the named
+        # opt-in keys here; the dict's per-account keys differ per Mac, so
+        # macos-spotlight.sh flips those (it installs no profile either).
         "user|com.apple.assistant.support|Assistant Enabled|bool|false"
         "user|com.apple.Siri|StatusMenuVisible|bool|false"
         "user|com.apple.Siri|VoiceTriggerUserEnabled|bool|false"
+        "user|com.apple.Siri|GMSignedUp|bool|false"
+        "user|com.apple.CloudSubscriptionFeatures.optIn|auto_opt_in|bool|false"
+        "user|com.apple.CloudSubscriptionFeatures.optIn|opted_in_buddy|bool|false"
         "user|NSGlobalDomain|NSAutomaticInlinePredictionEnabled|bool|false"
+
+        # Spotlight clipboard history. The wipe flag is one-shot (the daemon
+        # clears it after wiping), so macos-spotlight.sh sets it once and no
+        # row here would only drift.
+        "user|com.apple.Spotlight|PasteboardHistoryEnabled|bool|false"
 
         # Animation
         "user|com.apple.dock|launchanim|bool|true"
