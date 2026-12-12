@@ -31,7 +31,7 @@ DOCK_APPS=(
     "/System/Applications/Music.app"
     "/Applications/Visual Studio Code.app"
     "$XCODE_APP"
-    "/Applications/Ghostty.app"
+    "/Applications/Rex.app"
     "/Applications/T3 Code (Nightly).app"
 )
 # shellcheck disable=SC2034 # read by macos.sh
