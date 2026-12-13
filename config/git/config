@@ -73,6 +73,13 @@
 [diff]
 	algorithm = histogram
 	colorMoved = default
+	# difftastic: syntax-aware diffs for `git diff` and friends. Colors are
+	# forced because [pager] difftool = true pipes through less, where
+	# difft would otherwise detect a non-terminal and drop them. Git's own
+	# [color] sections below still style log/status output; difft colors
+	# the file diffs themselves. No --exit-code, so plain `git diff` keeps
+	# its usual exit status.
+	external = difft --color=always
 
 [merge]
 	conflictStyle = zdiff3

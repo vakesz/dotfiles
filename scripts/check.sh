@@ -90,7 +90,7 @@ check_json() {
 }
 
 # Newest python3 with stdlib tomllib (3.11+). Plain python3 may be Apple's
-# 3.9, while Homebrew only links versioned names like python3.14.
+# 3.9 before uv's default (in ~/.local/bin) is installed.
 toml_python() {
     local candidate
     for candidate in python3 python3.14 python3.13 python3.12 python3.11; do

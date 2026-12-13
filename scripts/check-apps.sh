@@ -44,23 +44,23 @@ check_starship() {
     pass "Starship"
 }
 
-check_ghostty() {
-    local ghostty="/Applications/Ghostty.app/Contents/MacOS/ghostty"
-    local config="--config-file=$DOTFILES_ROOT/config/ghostty/config"
+check_rex() {
+    local rex_bin="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+    local config="$DOTFILES_ROOT/config/rex/init.lua"
 
-    # The cask doesn't put ghostty on PATH, so prefer the app bundle.
-    if [[ ! -x "$ghostty" ]]; then
-        if ! has_command ghostty; then
-            skip "Ghostty (not installed)"
-            return 0
-        fi
-        ghostty="ghostty"
+    # The cask links rex into Homebrew's bin, so prefer PATH; the app
+    # bundle copy is the fallback (and what REX_BIN_DIR points at in Rex).
+    if has_command rex; then
+        rex_bin="rex"
+    elif [[ ! -x "$rex_bin" ]]; then
+        skip "Rex (not installed)"
+        return 0
     fi
 
-    if "$ghostty" +validate-config "$config"; then
-        pass "Ghostty"
+    if "$rex_bin" config check "$config" >/dev/null; then
+        pass "Rex"
     else
-        fail "Ghostty"
+        fail "Rex"
     fi
 }
 
@@ -76,7 +76,7 @@ main() {
     validate fd fd \
         fd --ignore-file "$DOTFILES_ROOT/config/fd/ignore" --hidden . "$DOTFILES_ROOT"
 
-    check_ghostty
+    check_rex
 
     printf '\nvalidated %d installed application configs; %d failed; skipped %d unavailable applications\n' \
         "$PASS_COUNT" "$FAIL_COUNT" "$SKIP_COUNT"

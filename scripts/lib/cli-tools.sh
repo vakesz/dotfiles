@@ -31,9 +31,6 @@ CLI_TOOL_ROWS=(
     "starship|starship|starship|starship|starship|starship|https://starship.rs/guide/#step-1-install-starship"
     "tealdeer|tldr|tealdeer tldr|tealdeer tldr|tealdeer|tealdeer|https://tealdeer-rs.github.io/tealdeer/installing.html"
     "uv|uv|uv|uv|uv|uv|https://docs.astral.sh/uv/getting-started/installation/"
-    # The Brewfile's yq is mikefarah's. Debian's yq package is an unrelated
-    # Python jq wrapper with a different CLI; Arch ships mikefarah's as go-yq.
-    "yq|yq|-|yq|yq|go-yq|https://github.com/mikefarah/yq#install"
     "zoxide|zoxide|zoxide|zoxide|zoxide|zoxide|https://github.com/ajeetdsouza/zoxide#installation"
     "zsh-autosuggestions|-|zsh-autosuggestions|zsh-autosuggestions|zsh-autosuggestions|zsh-autosuggestions|https://github.com/zsh-users/zsh-autosuggestions/blob/master/INSTALL.md"
     "zsh-syntax-highlighting|-|zsh-syntax-highlighting|zsh-syntax-highlighting|zsh-syntax-highlighting|zsh-syntax-highlighting|https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/INSTALL.md"

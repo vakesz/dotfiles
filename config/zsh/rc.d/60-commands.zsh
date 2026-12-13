@@ -118,3 +118,4 @@ fi
 # Not cc, which would shadow the C compiler.
 (( $+commands[claude] )) && alias cl='claude'
 (( $+commands[codex] )) && alias cx='codex'
+(( $+commands[opencode] )) && alias oc='opencode'

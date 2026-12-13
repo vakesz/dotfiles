@@ -4,7 +4,8 @@
 compact = false
 use_pager = false
 
-# Use ANSI palette slots so Ghostty's Xcode Light/Dark themes choose readable colors.
+# Use ANSI palette slots so the terminal theme (light or dark) chooses
+# readable colors.
 
 [style.command_name]
 foreground = { ansi = 4 }

@@ -386,7 +386,7 @@ enable_filevault() {
     }
 
     success "FileVault enabled"
-    warn "Once the recovery key is in your password manager, clear the terminal scrollback (Cmd+K in Ghostty or Terminal)."
+    warn "Once the recovery key is in your password manager, clear the terminal scrollback (Cmd+K in Rex or Terminal)."
 }
 
 homebrew_analytics_disabled() {

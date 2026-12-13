@@ -30,7 +30,6 @@ brew "zoxide"
 
 # CLI tools: utilities
 brew "bat"
-brew "cloc"
 brew "coreutils"
 brew "curl"
 brew "diffutils"
@@ -39,18 +38,14 @@ brew "findutils"
 brew "gawk"
 brew "gnu-sed"
 brew "gnu-tar"
-brew "graphviz"
 brew "grep"
 brew "hyperfine"
 brew "jq"
 brew "less"
 brew "mas"
-brew "nmap"
 brew "stow"
-brew "telnet"
 brew "topgrade"
 brew "uv"
-brew "yq"
 
 # Git
 brew "difftastic"
@@ -61,11 +56,9 @@ brew "git-lfs"
 # Languages and runtimes
 brew "bun"
 brew "composer"
-brew "go"
 brew "node"
 brew "php"
 brew "pnpm"
-brew "protobuf"
 brew "ruby"
 brew "rustup"
 # Rust tooling comes from brew, not `cargo install`, so the brew step updates
@@ -82,8 +75,6 @@ brew "getsentry/xcodebuildmcp/xcodebuildmcp", trusted: true
 brew "openclaw/tap/peekaboo", trusted: true
 cask "sf-symbols"
 brew "swiftlint"
-brew "xcbeautify"
-brew "xcode-build-server"
 brew "xcodegen"
 
 # C and C++ development
@@ -92,9 +83,7 @@ brew "automake"
 brew "bison"
 brew "ccache"
 brew "cmake"
-brew "cppcheck"
 brew "flex"
-brew "gcc"
 brew "glslang"
 brew "lld"
 brew "llvm"
@@ -113,11 +102,9 @@ brew "gitleaks"
 brew "ruff"
 brew "shellcheck"
 brew "shfmt"
-brew "swift-format"
 
 # Containers and virtualization
 cask "libracoder/kiri/kiri", trusted: true
-brew "docker-credential-helper"
 brew "qemu"
 brew "squashfs"
 
@@ -139,10 +126,7 @@ cask "t3-code@nightly"
 
 # General development tools
 cask "azure-cli"
-brew "ffmpeg"
 brew "ghidra"
-brew "imagemagick"
-brew "innoextract"
 brew "pngquant"
 cask "visual-studio-code"
 brew "webp"
@@ -163,10 +147,6 @@ cask "coteditor"
 cask "macpacker"
 cask "meetingbar"
 cask "mountain-duck"
-
-# Desktop apps: game development
-# Tiled is the tile-map level editor, not a window manager.
-cask "tiled"
 
 # Desktop apps: games
 cask "steam"

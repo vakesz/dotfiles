@@ -135,6 +135,24 @@ macos_defaults_rows() {
 
         # Photos does not open when a phone or camera connects.
         "user|com.apple.ImageCapture|disableHotPlug|bool|true"
+
+        # Rex terminal (replaces Ghostty). Appearance lives in UserDefaults
+        # because Rex's init.lua Lua settings cover only resume rules today.
+        # Font, size and copy-on-select carry over from the old Ghostty
+        # config. Sparkle checks stay off because topgrade's greedy brew
+        # step updates the rex-app cask. Cursor blink off and the font-style
+        # face toggles have no proven defaults encoding yet, so they are not
+        # pinned here; they would only drift.
+        "user|com.superlogical.rex|Workspace.terminalFontName|string|JetBrainsMono Nerd Font Mono"
+        "user|com.superlogical.rex|Workspace.terminalFontPointSize|float|16"
+        "user|com.superlogical.rex|Workspace.terminalCopyOnSelect|bool|true"
+        "user|com.superlogical.rex|Workspace.terminalCursorStyle|string|block"
+        "user|com.superlogical.rex|Workspace.terminalPaddingX|float|4"
+        "user|com.superlogical.rex|Workspace.terminalPaddingY|float|4"
+        "user|com.superlogical.rex|Workspace.terminalAllowsLigatures|bool|false"
+        "user|com.superlogical.rex|Workspace.terminalFontSmoothing|bool|true"
+        "user|com.superlogical.rex|SUEnableAutomaticChecks|bool|false"
+        "user|com.superlogical.rex|SUAutomaticallyUpdate|bool|false"
     )
 
     # Hot corners: 0 means no action.
