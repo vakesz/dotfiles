@@ -119,11 +119,24 @@ confirm_adopt() {
     }
 }
 
+is_rex_config_absolute_link() {
+    local target="$HOME/.config/rex/init.lua"
+    local source="$DOTFILES_ROOT/config/rex/init.lua"
+
+    [[ -L "$target" ]] && [[ "$(readlink "$target")" == "$source" ]]
+}
+
 assert_stow_targets_clean() {
     local package target stow_output
+    local stow_args=()
 
     while IFS=$'\t' read -r package target; do
-        stow_output="$(stow -n --restow "${STOW_ARGS[@]}" -t "$target" "$package" 2>&1)" || {
+        stow_args=("${STOW_ARGS[@]}")
+        if [[ "$package" == config ]] && is_rex_config_absolute_link; then
+            stow_args+=(--ignore='^rex/init\.lua$')
+        fi
+
+        stow_output="$(stow -n --restow "${stow_args[@]}" -t "$target" "$package" 2>&1)" || {
             error "stow found existing files or directories that would conflict with linking $package/"
             if [[ -n "$stow_output" ]]; then
                 printf '%s\n' "$stow_output"
@@ -141,6 +154,11 @@ stow_packages() {
         stow_args+=(--adopt)
     else
         assert_stow_targets_clean
+    fi
+
+    if is_rex_config_absolute_link; then
+        info "Replacing existing absolute Rex config symlink with a Stow-managed link"
+        rm -- "$HOME/.config/rex/init.lua"
     fi
 
     # ensure_runtime_directories already created every target.
