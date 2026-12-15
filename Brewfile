@@ -81,16 +81,15 @@ brew "xcodegen"
 brew "autoconf"
 brew "automake"
 brew "bison"
-brew "ccache"
 brew "cmake"
 brew "flex"
 brew "glslang"
+brew "libtool"
 brew "lld"
 brew "llvm"
 brew "make"
 brew "meson"
 brew "mingw-w64"
-brew "molten-vk"
 brew "ninja"
 brew "pkgconf"
 brew "xwin"
@@ -106,11 +105,9 @@ brew "shfmt"
 # Containers and virtualization
 cask "libracoder/kiri/kiri", trusted: true
 brew "qemu"
-brew "squashfs"
 
 # Filesystems
 cask "fuse-t"
-brew "e2fsprogs"
 
 # Android development
 cask "android-commandlinetools"
@@ -127,6 +124,7 @@ cask "t3-code@nightly"
 # General development tools
 cask "azure-cli"
 brew "ghidra"
+cask "godot-mono"
 brew "pngquant"
 cask "visual-studio-code"
 brew "webp"

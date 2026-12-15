@@ -15,7 +15,6 @@ __DOTFILES_CLI_TOOLS_LOADED=1
 CLI_TOOL_ROWS=(
     "bat|bat batcat|bat|bat|bat|bat|https://github.com/sharkdp/bat#installation"
     "bun|bun|bun|bun|bun|bun|https://bun.sh/docs/installation"
-    "ccache|ccache|ccache|ccache|ccache|ccache|https://ccache.dev/download.html"
     "direnv|direnv|direnv|direnv|direnv|direnv|https://direnv.net/docs/installation.html"
     "eza|eza|eza|eza|eza|eza|https://github.com/eza-community/eza/blob/main/INSTALL.md"
     "fd|fd fdfind|fd-find|fd-find|fd|fd|https://github.com/sharkdp/fd#installation"
