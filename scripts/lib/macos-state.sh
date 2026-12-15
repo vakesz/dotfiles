@@ -31,7 +31,7 @@ DOCK_APPS=(
     "/System/Applications/Music.app"
     "/Applications/Visual Studio Code.app"
     "$XCODE_APP"
-    "/Applications/Rex.app"
+    "/Applications/Ghostty.app"
     "/Applications/T3 Code (Nightly).app"
 )
 # shellcheck disable=SC2034 # read by macos.sh
@@ -99,9 +99,11 @@ MACOS_AI_AGENTS=(
 # shellcheck disable=SC2034 # read by macos-hardening.sh and doctor.sh
 readonly MACOS_TELEMETRY_AGENTS MACOS_AI_AGENTS
 
-# Paths to keep out of Spotlight, one per line: high-churn dev folders and
-# ~/Library, which holds app data, not things to search. ~/.local/share is
-# still written to by uv, wine and opencode. Only paths that exist are excluded.
+# Paths to keep out of Spotlight, one per line: high-churn dev folders,
+# ~/Library (app data, not things to search), /Library/Developer (Xcode CLT /
+# CoreSimulator), /usr/local, and ~/Music/Ableton (thousands of sample/project
+# files). ~/.local/share is still written to by uv, wine and opencode. Only
+# paths that exist are excluded.
 macos_spotlight_exclusion_paths() {
     printf '%s\n' \
         "$HOME/projects" \
@@ -115,14 +117,23 @@ macos_spotlight_exclusion_paths() {
         "$HOME/.claude" \
         "$HOME/.rustup" \
         "$HOME/.config" \
-        "${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+        "$HOME/Music/Ableton" \
+        "${ANDROID_HOME:-$HOME/Library/Android/sdk}" \
+        "/Library/Developer" \
+        "/usr/local"
 }
 
-# Every item Spotlight has indexed under $HOME, one path per line. Scoping
-# mdfind to a sandbox container returns nothing, so callers filter this
-# listing instead.
+# Every item Spotlight has indexed under $HOME plus any excluded paths outside
+# $HOME, one path per line. Scoping mdfind to a sandbox container returns
+# nothing, so callers filter this listing instead.
 macos_spotlight_indexed_home() {
+    local path=""
+
     mdfind -onlyin "$HOME" 'kMDItemContentTypeTree == "public.item"' 2>/dev/null
+    while IFS= read -r path; do
+        [[ -d "$path" && "$path" != "$HOME" && "$path" != "$HOME"/* ]] || continue
+        mdfind -onlyin "$path" 'kMDItemContentTypeTree == "public.item"' 2>/dev/null
+    done < <(macos_spotlight_exclusion_paths)
 }
 
 # Print "<count>\t<path>" for each existing exclusion path that still has items

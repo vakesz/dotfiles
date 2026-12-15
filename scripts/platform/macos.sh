@@ -33,7 +33,7 @@ install_rosetta() {
 }
 
 # Keep ComputerName friendly for the UI and HostName/LocalHostName RFC-valid so
-# tools that embed $HOST in URIs (like Rex's OSC 7 cwd reporting) work.
+# tools that embed $HOST in URIs (like Ghostty's OSC 7 cwd reporting) work.
 computer_name_configured() {
     [[ "$(scutil --get ComputerName 2>/dev/null)" == "$MACOS_COMPUTER_NAME" ]] &&
         [[ "$(scutil --get LocalHostName 2>/dev/null)" == "$MACOS_HOST_NAME" ]] &&
@@ -398,22 +398,6 @@ install_uv_default_python() {
     success "Default python3 is uv's Python 3.12"
 }
 
-# `rex terminfo setup` installs the xterm-rex entry and writes the ssh
-# guard to ~/.config/rex/ssh_config, which home/.ssh/config includes.
-# Status exits 0 either way, so the checker greps its report.
-rex_terminfo_installed() {
-    command -v rex >/dev/null 2>&1 || return 1
-    local status=""
-    status="$(rex terminfo status 2>/dev/null)"
-    [[ "$status" != *"xterm-rex is not installed"* ]]
-}
-
-install_rex_terminfo() {
-    info "Installing Rex's xterm-rex terminfo entry and ssh guard..."
-    rex terminfo setup
-    success "Rex terminfo installed"
-}
-
 # Homebrew llvm names it llvm-dlltool, but Wine's build looks for `dlltool`.
 llvm_dlltool_src() {
     printf '%s/opt/llvm/bin/llvm-dlltool\n' "$MACOS_BREW_PREFIX"
@@ -492,8 +476,6 @@ main() {
     fi
 
     require_command uv "the default Python" && offer_if_missing "Set uv's Python 3.12 as the default python3?" uv_default_python_installed install_uv_default_python "Default python3 is already uv's"
-
-    require_command rex "Rex terminfo" && offer_if_missing "Install Rex's xterm-rex terminfo entry and ssh guard?" rex_terminfo_installed install_rex_terminfo "Rex terminfo already installed"
 
     # Both scripts ask for confirmation themselves.
     "$DOTFILES_ROOT/scripts/platform/macos-hardening.sh" || warn "macOS hardening did not complete"

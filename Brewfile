@@ -11,7 +11,7 @@
 # scripts/doctor.sh and scripts/lib may assume bash 5.
 brew "bash"
 brew "direnv"
-cask "rex-app"
+cask "ghostty"
 brew "starship"
 brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"

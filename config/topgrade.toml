@@ -25,10 +25,10 @@ cleanup = true
 notify_end = "never"
 
 [brew]
-# Also upgrade casks that declare auto_updates. Rex (Sparkle checks off in
-# macos-defaults.sh), Tailscale (topgrade step off) and Office (MAU removed
-# by macos-office-tweaks.sh) are only updated through brew, which skips
-# them otherwise.
+# Also upgrade casks that declare auto_updates. Ghostty (auto-update = off),
+# Tailscale (topgrade step off) and Office (MAU removed by
+# macos-office-tweaks.sh) are only updated through brew, which skips them
+# otherwise.
 greedy_cask = true
 autoremove = true
 
