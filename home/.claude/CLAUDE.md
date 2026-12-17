@@ -41,6 +41,8 @@ As lead:
 
 ## Shell and file edits
 
+- This machine runs macOS with `zsh` (not `bash`); format all shell commands
+  for `zsh` and install any needed tools or apps via Homebrew (`brew`).
 - Run git as plain, standalone commands from the cwd, one per call: `git
 status`, then `git add -A`, then `git commit -m ...`. A worktree-isolated
   agent's shell refuses git commands it cannot verify stay inside the

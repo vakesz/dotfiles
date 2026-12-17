@@ -91,6 +91,11 @@ macos_defaults_rows() {
         "user|com.apple.WindowManager|StandardHideWidgets|bool|true"
         "user|com.apple.WindowManager|StageManagerHideWidgets|bool|true"
 
+        # The screen saver never starts. 0 is "Never" in System Settings;
+        # the display still sleeps and locks on its own (pmset displaysleep).
+        # idleTime lives in the per-host domain.
+        "host|com.apple.screensaver|idleTime|int|0"
+
         # Screenshots
         "user|com.apple.screencapture|location|string|$HOME/Desktop"
         "user|com.apple.screencapture|type|string|png"
