@@ -317,6 +317,27 @@ run_xcode_first_launch() {
     success "Xcode first-launch setup complete"
 }
 
+# Link the profile first: without it the service turns off every service
+# simslim manages, including ones apps under development need.
+configure_simslim() {
+    local link="$MACOS_BREW_PREFIX/etc/simslim.json"
+
+    if [[ ! -f "$SIMSLIM_PROFILE" ]]; then
+        warn "$SIMSLIM_PROFILE is missing; run bootstrap to link the dotfiles first"
+        return 1
+    fi
+    if [[ -e "$link" && ! -L "$link" ]]; then
+        warn "$link is a regular file; move it away, then re-run"
+        return 1
+    fi
+
+    info "Starting the simslim service..."
+    ln -sfn "$SIMSLIM_PROFILE" "$link"
+    brew services restart simslim
+    macos_simslim_configured || return 1
+    success "simslim slims every simulator from now on"
+}
+
 # mas 7 removed `account`, so report missing apps instead of checking sign-in.
 report_missing_app_store_apps() {
     local installed="" id="" name="" missing=()
@@ -465,6 +486,13 @@ main() {
         offer_if_missing "Run Xcode first-launch setup (license, components, xcode-select)?" xcode_first_launch_done run_xcode_first_launch "No pending Xcode first-launch setup"
     else
         info "Xcode not installed; skipping first-launch setup"
+    fi
+
+    # The service drives simulators through simctl, which needs full Xcode.
+    if ! macos_full_xcode_installed; then
+        info "Full Xcode not available; skipping simslim"
+    elif [[ -n "$MACOS_BREW_PREFIX" ]] && require_command simslim "simulator slimming"; then
+        offer_if_missing "Slim every iOS simulator in the background with simslim?" macos_simslim_configured configure_simslim "simslim service already running"
     fi
 
     require_command gh "GitHub authentication" && offer_if_missing "Authenticate the GitHub CLI?" gh_authenticated authenticate_gh "GitHub CLI already authenticated"

@@ -218,6 +218,12 @@ check_macos_tooling() {
         soft_warn macos_full_xcode_installed
     verify "GitHub CLI authenticated" "GitHub CLI not authenticated (run: gh auth login)" \
         soft_warn quietly gh auth status
+
+    if has_command simslim && macos_brew_prefix; then
+        verify "simslim service running with the tracked profile" \
+            "simslim service not running with the tracked profile (run scripts/platform/macos.sh)" \
+            soft_warn macos_simslim_configured
+    fi
 }
 
 # Report every row of lib/macos-defaults.sh that differs from this machine.

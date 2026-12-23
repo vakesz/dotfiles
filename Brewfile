@@ -73,6 +73,9 @@ brew "getsentry/xcodebuildmcp/xcodebuildmcp", trusted: true
 # Screenshots and GUI automation for agents (CLI and MCP server).
 # Needs Screen Recording and Accessibility permission.
 brew "openclaw/tap/peekaboo", trusted: true
+# Turns off unneeded services in every simulator so more of them fit in memory.
+# macos.sh links its profile (config-macos/simslim) and starts the service.
+brew "mobai-app/tap/simslim", trusted: true
 cask "sf-symbols"
 brew "swiftlint"
 brew "xcodegen"

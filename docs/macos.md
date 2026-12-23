@@ -10,7 +10,7 @@ The [README](../README.md) has the install one-liner. This page covers the macOS
 - macOS defaults, power settings, the Dock layout
 - showing `~/Library`, the custom Hungarian keyboard layout, the LLVM `dlltool` link into `~/.local/bin` for Wine builds
 - [Spotlight](#spotlight) and [Omnimount](omnimount.md), each its own script
-- Xcode first-launch setup, GitHub CLI login, the stable Rust toolchain
+- Xcode first-launch setup, [simslim](#simslim), GitHub CLI login, the stable Rust toolchain
 - [hardening](#hardening) and [Office tweaks](#office-tweaks)
 
 Each sub-script asks for confirmation itself and has its own target: `make macos-spotlight`, `macos-omnimount`, `macos-hardening` and `macos-office-tweaks`.
@@ -45,9 +45,20 @@ On an MDM-managed Mac, some of these are refused (`socketfilterfw`) or overridde
 
 `scripts/platform/macos-omnimount.sh` installs Omnimount for ext2/3/4 and NTFS disks. See [omnimount.md](omnimount.md).
 
+## simslim
+
+[simslim](https://github.com/MobAI-App/simslim) turns off background services inside simulators so each one uses less memory. The Brewfile installs it. `macos.sh` links `$(brew --prefix)/etc/simslim.json` to the stowed `config-macos/simslim/profile.json` and starts the Homebrew service, which runs `simslim watch` at login. It slims every simulator, including new and erased ones and Xcode's parallel-testing clones. Nothing on the Mac itself is turned off.
+
+The profile's `keep` list holds the services that stay on: widgets and Live Activities, App Shortcuts, Spotlight, StoreKit, push, iCloud key-value sync and Calendar. Everything else simslim manages is off, including Contacts, Photos, Health, Siri and universal links.
+
+- An app feature fails only in the simulator: `simslim doctor <udid> --requires <feature>` (`simslim doctor --list` for the names) shows whether its services are off.
+- Turn one on until the next boot: `simslim enable <udid> photos`. To keep it on, add its category to `except` or its label to `keep` in the profile (`simslim profiles <id>` lists the labels), then run `brew services restart simslim`. The service only ever turns services off, so also run `simslim on <udid> --profile ~/.config/simslim/profile.json` on existing simulators, which may reboot them.
+- Back to stock: `brew services stop simslim`, then `simslim off <udid>` for each simulator.
+- `simslim list` shows each simulator's state and `simslim measure <udid>` its memory. The log is `$(brew --prefix)/var/log/simslim.log`.
+
 ## Doctor
 
-`make doctor` on macOS also checks the Brewfile, system tooling, macOS defaults drift, the Rust install, security (FileVault, SIP, Gatekeeper, auto-login, the guest account, AirDrop contacts only, wake for network access, Remote Management, the firewall signed-software allowlist, sharing, update checks), Filesystems (FUSE-T and Omnimount), Spotlight (indexing, the `Campo` feature flag, Apple Intelligence opt-in, CoreSpotlight receivers and clipboard history), Microsoft Office (content-analysis opt-out and manual AutoUpdate), background agents (the telemetry and Apple Intelligence groups, plus third-party items whose program is missing), and Storage (large regenerable hogs: DerivedData, device support, aerial wallpapers, iOS/iPad update files, unavailable simulators, Time Machine local snapshots, the Homebrew cache, temp folders). The last two sections only report. `topgrade` runs the Spotlight and background agent sections (`doctor.sh --only agents`), so agents that come back after a macOS update show up there. In CI only `--only stow` runs: FileVault is off on a hosted runner and the Brewfile commands aren't installed.
+`make doctor` on macOS also checks the Brewfile, system tooling (including the simslim service), macOS defaults drift, the Rust install, security (FileVault, SIP, Gatekeeper, auto-login, the guest account, AirDrop contacts only, wake for network access, Remote Management, the firewall signed-software allowlist, sharing, update checks), Filesystems (FUSE-T and Omnimount), Spotlight (indexing, the `Campo` feature flag, Apple Intelligence opt-in, CoreSpotlight receivers and clipboard history), Microsoft Office (content-analysis opt-out and manual AutoUpdate), background agents (the telemetry and Apple Intelligence groups, plus third-party items whose program is missing), and Storage (large regenerable hogs: DerivedData, device support, aerial wallpapers, iOS/iPad update files, unavailable simulators, Time Machine local snapshots, the Homebrew cache, temp folders). The last two sections only report. `topgrade` runs the Spotlight and background agent sections (`doctor.sh --only agents`), so agents that come back after a macOS update show up there. In CI only `--only stow` runs: FileVault is off on a hosted runner and the Brewfile commands aren't installed.
 
 ## Toolchains
 

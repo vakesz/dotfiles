@@ -1,0 +1,28 @@
+{
+  "name": "dev",
+  "description": "Keeps widgets, Live Activities, App Shortcuts, Spotlight, StoreKit, push, iCloud key-value sync and Calendar",
+  "keep": [
+    "com.apple.chronod",
+    "com.apple.liveactivitiesd",
+    "com.apple.navd",
+    "com.apple.linkd",
+    "com.apple.siriactionsd",
+    "com.apple.searchd",
+    "com.apple.searchtoold",
+    "com.apple.corespotlightservice",
+    "com.apple.storekitd",
+    "com.apple.itunesstored",
+    "com.apple.amsaccountsd",
+    "com.apple.amsengagementd",
+    "com.apple.amsondevicestoraged",
+    "com.apple.passd",
+    "com.apple.financed",
+    "com.apple.apsd",
+    "com.apple.akd",
+    "com.apple.appleaccountd",
+    "com.apple.cdpd",
+    "com.apple.cloudd",
+    "com.apple.syncdefaultsd",
+    "com.apple.calaccessd"
+  ]
+}

@@ -235,6 +235,32 @@ macos_omnimount_cli_version() {
     printf '%s\n' "$version"
 }
 
+# simslim's Homebrew service only reads its profile from Homebrew's etc, so
+# that path links to the stowed file.
+SIMSLIM_PROFILE="$HOME/.config/simslim/profile.json"
+SIMSLIM_SERVICE="sh.brew.simslim"
+readonly SIMSLIM_PROFILE SIMSLIM_SERVICE
+
+# True when Homebrew's simslim.json leads to the stowed profile. Needs
+# macos_brew_prefix to have run.
+macos_simslim_profile_linked() {
+    [[ -n "$MACOS_BREW_PREFIX" && "$MACOS_BREW_PREFIX/etc/simslim.json" -ef "$SIMSLIM_PROFILE" ]]
+}
+
+# True when the service runs with the profile. Homebrew leaves the argument
+# out if the file was missing when the service was set up, and simslim then
+# turns off everything it can.
+macos_simslim_service_running() {
+    local job=""
+
+    job="$(launchctl print "gui/$(id -u)/$SIMSLIM_SERVICE" 2>/dev/null)" || return 1
+    [[ "$job" == *"state = running"* && "$job" == *"/etc/simslim.json"* ]]
+}
+
+macos_simslim_configured() {
+    macos_simslim_profile_linked && macos_simslim_service_running
+}
+
 # On a managed Mac, a profile can reject or later revert a setting that looked applied.
 macos_mdm_managed() {
     profiles status -type enrollment 2>/dev/null | grep -qi 'MDM enrollment: Yes'
