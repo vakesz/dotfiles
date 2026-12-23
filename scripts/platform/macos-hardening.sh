@@ -277,27 +277,13 @@ disable_guest_account() {
     success "Guest account turned off"
 }
 
-# Disable user-domain agents in "$@" and unload them. the override database
-# The override database keeps them off across reboots and blocks on-demand starts; undo with
-# `launchctl enable gui/<uid>/<label>`.
-disable_user_agents() {
-    local uid="" label=""
-
-    uid="$(id -u)"
-
-    for label in "$@"; do
-        launchctl disable "gui/$uid/$label" 2>/dev/null || true
-        launchctl bootout "gui/$uid/$label" 2>/dev/null || true
-    done
-}
-
 telemetry_agents_off() {
     macos_agents_disabled "${MACOS_TELEMETRY_AGENTS[@]}"
 }
 
 disable_telemetry_agents() {
     info "Disabling telemetry and advertising background agents..."
-    disable_user_agents "${MACOS_TELEMETRY_AGENTS[@]}"
+    macos_disable_agents "${MACOS_TELEMETRY_AGENTS[@]}"
 
     if ! telemetry_agents_off; then
         error "Some telemetry background agents are still enabled"
@@ -312,33 +298,9 @@ ai_agents_off() {
 }
 
 disable_ai_agents() {
-    local uid="" label="" skipped=0
-
-    uid="$(id -u)"
-
     info "Disabling Apple Intelligence and Siri background agents..."
 
-    for label in "${MACOS_AI_AGENTS[@]}"; do
-        # On macOS 27, campo (the Siri AI app hosting Spotlight) retries
-        # generative-model lookups in a tight loop while it runs. Leave the
-        # daemon alone until campo stops (macos-spotlight.sh disables its
-        # feature flag; a reboot then takes effect).
-        if [[ "$label" == "com.apple.generativeexperiencesd" ]] &&
-            launchctl print "gui/$uid/com.apple.campo" >/dev/null 2>&1; then
-            warn "com.apple.campo is still loaded; leaving $label enabled until it stops (reboot after macos-spotlight.sh)"
-            skipped=1
-            continue
-        fi
-        launchctl disable "gui/$uid/$label" 2>/dev/null || true
-        launchctl bootout "gui/$uid/$label" 2>/dev/null || true
-    done
-
-    if ((skipped)); then
-        warn "Apple Intelligence background agents are only partly disabled; re-run after rebooting"
-        return 1
-    fi
-
-    if ! ai_agents_off; then
+    if ! macos_disable_ai_agents; then
         error "Some Apple Intelligence background agents are still enabled"
         return 1
     fi

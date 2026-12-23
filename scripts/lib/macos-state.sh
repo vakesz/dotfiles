@@ -107,6 +107,7 @@ readonly MACOS_TELEMETRY_AGENTS MACOS_AI_AGENTS
 macos_spotlight_exclusion_paths() {
     printf '%s\n' \
         "$HOME/projects" \
+        "$HOME/Developer" \
         "$HOME/Library" \
         "$HOME/.cache" \
         "$HOME/.local/share" \
@@ -336,6 +337,53 @@ macos_agents_disabled() {
     for label in "$@"; do
         macos_launchd_agent_disabled "$label" || return 1
     done
+}
+
+# Print how many labels in "$@" are not disabled in the user's gui domain.
+macos_agents_enabled_count() {
+    local label="" count=0
+
+    for label in "$@"; do
+        macos_launchd_agent_disabled "$label" || count=$((count + 1))
+    done
+    printf '%s\n' "$count"
+}
+
+# Disable user-domain agents in "$@" and unload them. The override database
+# keeps them off across reboots and blocks on-demand starts; undo with
+# `launchctl enable gui/<uid>/<label>`.
+macos_disable_agents() {
+    local uid="" label=""
+
+    uid="$(id -u)"
+    for label in "$@"; do
+        launchctl disable "gui/$uid/$label" 2>/dev/null || true
+        launchctl bootout "gui/$uid/$label" 2>/dev/null || true
+    done
+}
+
+# Disable the Apple Intelligence and Siri agents. Shared by macos-hardening.sh
+# and macos-spotlight.sh; returns 1 if any agent stays enabled.
+macos_disable_ai_agents() {
+    local label="" skipped=0
+    local -a labels=()
+
+    for label in "${MACOS_AI_AGENTS[@]}"; do
+        # On macOS 27, campo (the Siri AI app hosting Spotlight) retries
+        # generative-model lookups in a tight loop while it runs. Leave the
+        # daemon alone until campo stops (macos-spotlight.sh disables its
+        # feature flag; a reboot then takes effect).
+        if [[ "$label" == "com.apple.generativeexperiencesd" ]] &&
+            launchctl print "gui/$(id -u)/com.apple.campo" >/dev/null 2>&1; then
+            warn "com.apple.campo is still loaded; leaving $label enabled until it stops (reboot after macos-spotlight.sh, then re-run)"
+            skipped=1
+            continue
+        fi
+        labels+=("$label")
+    done
+    macos_disable_agents "${labels[@]}"
+
+    ((skipped == 0)) && macos_agents_disabled "${MACOS_AI_AGENTS[@]}"
 }
 
 macos_guest_account_enabled() {

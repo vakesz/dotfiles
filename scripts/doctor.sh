@@ -5,6 +5,8 @@
 #
 #   doctor.sh              every check for this platform
 #   doctor.sh --only stow  only the stow links (what CI asserts)
+#   doctor.sh --only agents  only Spotlight and background agents (macOS;
+#                            topgrade runs it, see config/topgrade.toml)
 
 # Deliberately no -e: every check must run so the summary counts all results.
 set -uo pipefail
@@ -108,8 +110,10 @@ check_stow_links() {
 
         # Bootstrap links files individually (--no-folding), but resolve the
         # whole path anyway in case an older checkout used directory folding.
+        # Some managed files are symlinks to a shared file in the repo (the
+        # agent rules), so resolve the repo side too.
         resolved="$(realpath "$target")"
-        if [[ "$resolved" != "$DOTFILES_ROOT/$repo_file" ]]; then
+        if [[ "$resolved" != "$(realpath "$DOTFILES_ROOT/$repo_file")" ]]; then
             fail "does not resolve into this repo: $target -> $resolved"
             missing=1
         fi
@@ -474,16 +478,19 @@ check_macos_office() {
 # uninstalled apps). Report only: on a managed Mac most third-party items
 # are work tooling (Citrix, GlobalProtect, Intune) and stay.
 check_macos_background_agents() {
-    local folder="" file="" label="" program="" count=0 leftover=0
+    local folder="" file="" label="" program="" count=0 leftover=0 enabled=0
 
     section "Background agents"
 
     verify "Telemetry and advertising background agents disabled" \
         "Some telemetry background agents are enabled (run scripts/platform/macos-hardening.sh)" \
         soft_warn macos_agents_disabled "${MACOS_TELEMETRY_AGENTS[@]}"
-    verify "Apple Intelligence background agents disabled" \
-        "Some Apple Intelligence background agents are enabled (run scripts/platform/macos-hardening.sh)" \
-        soft_warn macos_agents_disabled "${MACOS_AI_AGENTS[@]}"
+    enabled="$(macos_agents_enabled_count "${MACOS_AI_AGENTS[@]}")"
+    if ((enabled == 0)); then
+        pass "Apple Intelligence background agents disabled"
+    else
+        soft_warn "$enabled of ${#MACOS_AI_AGENTS[@]} Apple Intelligence background agents are enabled, maybe since a macOS update (run: make macos-spotlight)"
+    fi
 
     for folder in "$HOME/Library/LaunchAgents" /Library/LaunchAgents /Library/LaunchDaemons; do
         [[ -d "$folder" ]] || continue
@@ -507,6 +514,7 @@ check_macos_background_agents() {
 }
 
 # Report one regenerable storage hog when $1 exceeds $2 KiB; true when clean.
+# $4 replaces the default advice on how to clear it.
 storage_over_threshold() {
     local kib=""
 
@@ -514,7 +522,7 @@ storage_over_threshold() {
     kib="$(du -sk "$1" 2>/dev/null | awk '{print $1}')"
     [[ "$kib" =~ ^[0-9]+$ ]] || return 0
     ((kib > $2)) || return 0
-    soft_warn "$3 is $((kib / 1024)) MiB (regenerable; run: mo clean)"
+    soft_warn "$3 is $((kib / 1024)) MiB (${4:-regenerable; run: mo clean})"
     return 1
 }
 
@@ -530,6 +538,13 @@ check_macos_storage() {
     storage_over_threshold "$HOME/Library/iTunes/iPhone Software Updates" 1048576 "iPhone software updates" || clean=0
     storage_over_threshold "$HOME/Library/iTunes/iPad Software Updates" 1048576 "iPad software updates" || clean=0
 
+    storage_over_threshold "$HOME/Library/Caches/Homebrew" 2097152 "Homebrew cache" \
+        "clear with: brew cleanup --prune=all" || clean=0
+    storage_over_threshold /private/tmp 5242880 "/private/tmp" \
+        "build and agent leftovers; check that nothing is using them, then delete" || clean=0
+    storage_over_threshold "$(getconf DARWIN_USER_TEMP_DIR)" 5242880 "User temp folder" \
+        "$(getconf DARWIN_USER_TEMP_DIR); check that nothing is using its files, then delete" || clean=0
+
     for os in iOS watchOS tvOS visionOS; do
         storage_over_threshold "$HOME/Library/Developer/Xcode/$os DeviceSupport" 2097152 "$os DeviceSupport" || clean=0
     done
@@ -542,13 +557,15 @@ check_macos_storage() {
         }
     fi
 
-    snapshots="$(tmutil listlocalsnapshots / 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')"
+    # The list also holds com.apple.os.update-* snapshots, which macOS manages
+    # itself and deletelocalsnapshots can't remove.
+    snapshots="$(tmutil listlocalsnapshots / 2>/dev/null | grep -c '^com\.apple\.TimeMachine\.' || true)"
     [[ "$snapshots" =~ ^[0-9]+$ ]] && ((snapshots > 0)) && {
         soft_warn "$snapshots Time Machine local snapshot(s) (delete with: tmutil deletelocalsnapshots <date>)"
         clean=0
     }
 
-    ((clean)) && pass "no large regenerable storage (DerivedData, device support, aerials, iOS updates, simulators, snapshots)"
+    ((clean)) && pass "no large regenerable storage (DerivedData, device support, aerials, iOS updates, simulators, snapshots, Homebrew cache, temp folders)"
     return 0
 }
 
@@ -566,14 +583,15 @@ print_summary() {
 
 usage() {
     cat <<EOF
-Usage: ${0##*/} [--only stow]
+Usage: ${0##*/} [--only stow|agents]
 
 Check that this machine matches what bootstrap.sh produces. Only reports;
 exits non-zero when a check fails.
 
 Options:
-  --only stow  Run only the stow link checks
-  -h, --help   Show this help text
+  --only stow    Run only the stow link checks
+  --only agents  Run only the Spotlight and background agent checks (macOS)
+  -h, --help     Show this help text
 EOF
 }
 
@@ -581,11 +599,13 @@ parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --only)
-                if [[ "${2:-}" != "stow" ]]; then
-                    usage >&2
-                    exit 2
-                fi
-                ONLY="stow"
+                case "${2:-}" in
+                    stow | agents) ONLY="$2" ;;
+                    *)
+                        usage >&2
+                        exit 2
+                        ;;
+                esac
                 shift
                 ;;
             -h | --help)
@@ -606,6 +626,15 @@ main() {
     parse_args "$@"
 
     info "Dotfiles doctor ($DOTFILES_ROOT)"
+
+    if [[ "$ONLY" == "agents" ]]; then
+        if is_macos; then
+            check_macos_spotlight
+            check_macos_background_agents
+        fi
+        print_summary
+        return
+    fi
 
     check_stow_links
     if [[ "$ONLY" == "stow" ]]; then

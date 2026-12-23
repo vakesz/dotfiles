@@ -44,7 +44,7 @@ Per-user agent state at the repo root (`/.claude/`, `/.agents/`, `/skills-lock.j
 
 - `make bootstrap` and `make adopt`: the full bootstrap.
 - `make macos` and `make linux`: the platform setup on its own. Each macOS sub-script (hardening, Omnimount, Office tweaks, Spotlight) has its own `macos-*` target too.
-- `make doctor`: check a bootstrapped machine. It never changes anything and exits non-zero on a failed check. `scripts/doctor.sh --only stow` runs just the stow link checks.
+- `make doctor`: check a bootstrapped machine. It never changes anything and exits non-zero on a failed check. `scripts/doctor.sh --only stow` runs just the stow link checks, and `--only agents` just the Spotlight and background agent checks, which `topgrade` also runs.
 - `make check`: the repo checks. `.editorconfig` sets the shell formatting that `check-fmt` enforces.
 - `make hooks`: points this clone at `.githooks/`. The pre-commit hook runs `gitleaks` on staged changes and fails if gitleaks is missing (bypass with `--no-verify`).
 

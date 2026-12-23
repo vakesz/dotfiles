@@ -134,11 +134,11 @@ cask "dbeaver-community"
 
 # Desktop apps: system and maintenance
 cask "citrix-workspace"
-cask "hiddenbar"
 cask "niklasravnsborg/tap/hidenotch", trusted: true
 cask "linearmouse"
 brew "mole"
 cask "tailscale-app"
+cask "thaw"
 
 # Desktop apps: productivity and file access
 cask "coteditor"
@@ -150,11 +150,13 @@ cask "mountain-duck"
 cask "steam"
 
 # Desktop apps: media and communication
+cask "discord"
 cask "iina"
 cask "obs"
 cask "whatsapp"
 
 # Desktop apps: browsers
+cask "ardia"
 cask "firefox"
 cask "ladybird"
 

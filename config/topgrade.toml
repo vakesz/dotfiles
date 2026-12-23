@@ -38,6 +38,9 @@ autoremove = true
 # Latest patch release of each uv-managed Python. The uv step stays off: uv
 # itself comes from brew. If you install uv tools, run `uv tool upgrade --all`.
 "uv Python" = "command -v uv >/dev/null || exit 0; uv python upgrade"
+# Report Spotlight and AI agent settings that macOS turned back on. The stowed
+# link to this file leads to the repo, wherever it was cloned. Reports only.
+"macOS agent drift" = "[ \"$(uname)\" = Darwin ] || exit 0; config=$(readlink -f \"$HOME/.config/topgrade.toml\") && \"${config%/config/topgrade.toml}/scripts/doctor.sh\" --only agents"
 
 [git]
 repos = ["~/projects/*/"]

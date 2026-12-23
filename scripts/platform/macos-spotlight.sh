@@ -154,14 +154,14 @@ defaults_dict_numeric_keys() {
 
 # Turn Apple Intelligence and CoreSpotlight indexing off in the user domain:
 # opt out, un-sign-up Siri, stop apps donating to CoreSpotlight, wipe and
-# clear clipboard history, and disable+unload the AI background agents (the
-# same list macos-hardening.sh uses), then restart Spotlight and
+# clear clipboard history, and disable+unload the AI background agents (with
+# the function macos-hardening.sh uses), then restart Spotlight and
 # corespotlightd so they pick the prefs up. Revert by opting back in under
 # System Settings > Apple Intelligence & Siri and re-enabling the agents
 # (`launchctl enable gui/<uid>/<label>`). Needs no root.
 disable_ai_indexing() {
     local history_dir="$HOME/Library/Metadata/CoreSpotlight/PasteboardHistory"
-    local uid="" key="" label="" skipped=0
+    local uid="" key="" agents_off=1
     local -a pairs=()
 
     info "Turning off Apple Intelligence, CoreSpotlight receivers and Spotlight clipboard history..."
@@ -190,20 +190,9 @@ disable_ai_indexing() {
         defaults write com.apple.corespotlightui CSReceiverBundleIdentifierState -dict-add "${pairs[@]}"
     fi
 
-    uid="$(id -u)"
-    for label in "${MACOS_AI_AGENTS[@]}"; do
-        # Same guard as macos-hardening.sh: while campo runs, disabling
-        # generativeexperiencesd makes it retry model lookups in a loop.
-        if [[ "$label" == "com.apple.generativeexperiencesd" ]] &&
-            launchctl print "gui/$uid/com.apple.campo" >/dev/null 2>&1; then
-            warn "com.apple.campo is still loaded; leaving $label enabled until it stops (reboot after the Campo flag, then re-run)"
-            skipped=1
-            continue
-        fi
-        launchctl disable "gui/$uid/$label" 2>/dev/null || true
-        launchctl bootout "gui/$uid/$label" 2>/dev/null || true
-    done
+    macos_disable_ai_agents || agents_off=0
 
+    uid="$(id -u)"
     launchctl kickstart -k "gui/$uid/com.apple.Spotlight" 2>/dev/null || true
     launchctl kickstart -k "gui/$uid/com.apple.corespotlightd" 2>/dev/null || true
 
@@ -219,7 +208,7 @@ disable_ai_indexing() {
         error "Spotlight clipboard history is still enabled"
         return 1
     fi
-    if ((skipped)) || ! macos_agents_disabled "${MACOS_AI_AGENTS[@]}"; then
+    if ((agents_off == 0)); then
         warn "Apple Intelligence and CoreSpotlight indexing are off, but some background agents are still enabled; re-run after rebooting"
         return 1
     fi
