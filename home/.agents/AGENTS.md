@@ -31,6 +31,13 @@ for example a repo that requires benchmarks or a full check before each commit.
 
 - This machine runs macOS with `zsh` (not `bash`); format all shell commands for
   `zsh` and install any needed tools or apps via Homebrew (`brew`).
+- Agents in several projects share this machine. Run heavy commands through
+  `with-slot`: full builds, whole test suites and benchmarks, such as
+  `with-slot make test`. It waits for one of two machine-wide slots, so run it in
+  the background. Leave it off for focused tests, and for anything that keeps
+  running, such as a dev server, simulator or emulator, which would hold a slot.
+- Stop the simulators, emulators, containers and servers you started when you
+  finish with them.
 - For a structural rewrite across many files, use
   `ast-grep run -p PATTERN -r REWRITE`. `difft` gives syntax-aware diffs, and
   `hyperfine` benchmarks commands.
