@@ -1,0 +1,51 @@
+#!/usr/bin/env zsh
+# Run a heavy command while holding one of a few machine-wide slots, so agents
+# working in several projects at once queue up instead of overloading the machine.
+#
+# Usage: with-slot <command> [arguments...]
+#
+# WITH_SLOT_COUNT sets how many heavy commands may run at once (default 2).
+# The lock belongs to the process that becomes the command, so its exit status
+# and signals are unchanged and the slot is free as soon as it ends or is killed.
+
+emulate -L zsh
+zmodload zsh/system
+
+if (( $# == 0 )); then
+  print -u2 'usage: with-slot <command> [arguments...]'
+  exit 2
+fi
+
+# A command that holds a slot may call with-slot again; waiting for a second
+# slot there could deadlock.
+[[ -n "${WITH_SLOT_HELD:-}" ]] && exec "$@"
+
+integer count waited=0 i fd
+if [[ "${WITH_SLOT_COUNT:-2}" != <1-> ]]; then
+  print -u2 "with-slot: WITH_SLOT_COUNT must be a positive number"
+  exit 2
+fi
+count=${WITH_SLOT_COUNT:-2}
+
+# Not TMPDIR: agents get their own, and the slots must be shared. If the folder
+# is not writable, as in a sandbox, running unlimited beats not running at all.
+dir="$HOME/.cache/with-slot"
+if ! mkdir -p -- "$dir" 2>/dev/null || [[ ! -w "$dir" ]]; then
+  print -u2 "with-slot: cannot write to $dir, running without a slot"
+  exec "$@"
+fi
+
+while true; do
+  for (( i = 1; i <= count; i++ )); do
+    : >>"$dir/$i.lock"
+    # -e keeps the lock across exec.
+    if zsystem flock -e -t 0 -f fd "$dir/$i.lock" 2>/dev/null; then
+      (( waited )) && print -u2 "with-slot: got a slot after ${waited}s"
+      export WITH_SLOT_HELD=$i
+      exec "$@"
+    fi
+  done
+  (( waited % 60 )) || print -u2 "with-slot: all $count slots are busy, waiting (${waited}s)"
+  sleep 2
+  (( waited += 2 ))
+done

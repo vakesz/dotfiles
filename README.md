@@ -30,7 +30,7 @@ If the repo is already cloned, run `./bootstrap.sh` directly. After pulling, rer
 
 ## Layout
 
-- `home/`: stowed into `$HOME`. Only files that must live directly there: `.zshenv`, `.ssh/config`, `.gradle/gradle.properties`, `.homebrew/` and `.claude/` (CLAUDE.md, settings.json with deny rules, agents).
+- `home/`: stowed into `$HOME`. Only files that must live directly there: `.zshenv`, `.ssh/config`, `.gradle/gradle.properties`, `.homebrew/`, `.claude/` (CLAUDE.md, settings.json with deny rules, agents) and `.local/bin/` (commands).
 - `config/`: stowed into `~/.config`. `config-macos/` is the macOS-only part.
 - `scripts/`: `doctor.sh`, the repo checks, shared libraries in `lib/` and platform setup in `platform/`.
 - `assets/`: files the macOS setup uses. They are not stowed.
@@ -64,6 +64,7 @@ Shell policy: `install.sh`, `bootstrap.sh`, `scripts/doctor.sh` (CI runs it with
 - `home/.gradle/gradle.properties`: parallel builds, the build cache and the configuration cache. It is stowed from `home/` into `~/.gradle`, Gradle's default user home and the only place it reads user settings.
 - `config-macos/linearmouse`: mice get no acceleration and reversed scrolling; trackpads keep the system settings. `config-macos/mole`: Mole's purge paths and whitelists. `config-macos/simslim`: the services [simslim](docs/macos.md#simslim) leaves on in iOS simulators.
 - `config/fd`, `config/ripgrep`, `config/tealdeer`, `config/topgrade.toml`: CLI tool settings. `make check-config` keeps the fd and ripgrep ignore lists in sync.
+- `home/.local/bin/with-slot`: runs a heavy command while holding one of two machine-wide slots, so builds and test suites from several agents queue up. `WITH_SLOT_COUNT` changes the number.
 - `home/.claude`: Claude Code's global CLAUDE.md, settings (including `permissions.deny` for `~/.ssh`, `.env` files, keychain reads and force pushes) and agents.
 
 ### Machine-local overrides
