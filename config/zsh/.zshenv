@@ -1,6 +1,14 @@
 # Environment for every zsh: top-level shells reach it through ~/.zshenv,
 # nested shells read it directly because they inherit ZDOTDIR.
 
+# Claude Code gives its Bash tool an open socket as stdin when the command
+# contains a heredoc, so anything that reads stdin (a stray `cat >file`) waits
+# until the tool's timeout. Give that one shell an empty stdin. Its command line
+# sources a shell snapshot, which hooks, MCP servers and nested shells don't.
+if [[ -n "${CLAUDECODE:-}" && "${ZSH_EXECUTION_STRING:-}" == "source "*/shell-snapshots/snapshot-* && -S /dev/fd/0 ]]; then
+  exec </dev/null
+fi
+
 export LANG="${LANG:-en_US.UTF-8}"
 
 export EDITOR="vi"
