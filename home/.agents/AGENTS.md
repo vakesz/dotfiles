@@ -31,6 +31,12 @@ for example a repo that requires benchmarks or a full check before each commit.
 
 - This machine runs macOS with `zsh` (not `bash`); format all shell commands for
   `zsh` and install any needed tools or apps via Homebrew (`brew`).
+- `sed`, `grep`, `find`, `stat`, `date`, `awk`, `ls`, `cp`, `head` and `tar` are
+  macOS's BSD tools, and no GNU versions (`gsed`, `gdate`) are installed. Write
+  `sed -i ''`, `stat -f`, `date -v` or `date -r`, and `cp -c` for an APFS clone.
+  `sed -i` without `''`, `stat -c`, `date -d`, `grep -P`, `find -printf` and
+  `head -n -N` fail: use `rg -P` or `python3` for those. `timeout`, `realpath`,
+  `readlink -f`, `sha256sum` and `sort -h` work.
 - For a structural rewrite across many files, use
   `ast-grep run -p PATTERN -r REWRITE`. `difft` gives syntax-aware diffs, and
   `hyperfine` benchmarks commands.

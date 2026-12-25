@@ -170,8 +170,7 @@ configure_power_management() {
 }
 
 library_folder_visible() {
-    # Only BSD find has -flags. The interactive PATH puts GNU find first, which
-    # rejects it and prints nothing, so call the system one by path.
+    # Only BSD find has -flags, so call the system one by path.
     [[ -z "$(/usr/bin/find "$HOME/Library" -maxdepth 0 -flags +hidden 2>/dev/null)" ]]
 }
 

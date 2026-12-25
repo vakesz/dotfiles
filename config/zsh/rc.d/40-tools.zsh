@@ -7,12 +7,12 @@ export COLORTERM="${COLORTERM:-truecolor}"
 # Cached init scripts are also regenerated when this file changes.
 _dotfiles_tools_rc="${(%):-%N}"
 
-# LS_COLORS drives the completion colors in 50-completion.zsh. On macOS only
-# Homebrew coreutils' prefixed gdircolors is available.
+# LS_COLORS drives the completion colors in 50-completion.zsh. macOS has no
+# dircolors, so it gets GNU's defaults for the file types.
 if (( $+commands[dircolors] )); then
   _dotfiles_cache_tool dircolors "dircolors -b" "$_dotfiles_tools_rc"
 else
-  _dotfiles_cache_tool gdircolors "gdircolors -b" "$_dotfiles_tools_rc"
+  export LS_COLORS="${LS_COLORS:-di=01;34:ln=01;36:so=01;35:pi=33:ex=01;32:bd=01;33:cd=01;33:su=37;41:sg=30;43:tw=30;42:ow=34;42}"
 fi
 
 # Starship logs under $HOME/.cache/starship and complains at every prompt
