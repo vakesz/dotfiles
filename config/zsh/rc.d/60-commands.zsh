@@ -78,10 +78,9 @@ if (( $+commands[eza] )); then
   alias l='eza --oneline --group-directories-first'
   alias lt='eza --tree --level=2'
 else
-  # Linux distros ship GNU ls (or uutils, which takes the same flags), as does
-  # coreutils' gnubin on macOS (rc.d/20-path.zsh); macOS and the BSDs use -G.
-  # Checking $OSTYPE and $commands costs no fork.
-  if [[ "$OSTYPE" == linux* || $commands[ls] == */gnubin/ls ]]; then
+  # Linux distros ship GNU ls (or uutils, which takes the same flags); macOS
+  # and the BSDs use -G. Checking $OSTYPE costs no fork.
+  if [[ "$OSTYPE" == linux* ]]; then
     alias ls='ls --color=auto'
   else
     alias ls='ls -G'
