@@ -13,7 +13,7 @@ indent_size = 4
 switch_case_indent = true
 shell_variant = bash
 
-[{*.zsh,.zshenv,.zshrc,.zprofile}]
+[{*.zsh,.zshenv,.zshrc,.zprofile,home/.local/bin/*}]
 indent_style = space
 indent_size = 2
 

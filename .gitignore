@@ -15,6 +15,7 @@
 # doesn't end in .local.
 config/zsh/rc.d/*.local.zsh
 *.local
+!/home/.local/
 
 # Backup and editor temp files
 *.backup

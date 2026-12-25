@@ -60,7 +60,7 @@ check_zsh() {
     local file
 
     require zsh
-    collect '*.zsh' '*.zshenv' '*.zshrc' '*.zprofile'
+    collect '*.zsh' '*.zshenv' '*.zshrc' '*.zprofile' 'home/.local/bin/*'
 
     for file in "${FILES[@]}"; do
         zsh -n "$file" || exit 1
