@@ -116,6 +116,7 @@ macos_spotlight_exclusion_paths() {
         "$HOME/.codex" \
         "$HOME/.cursor" \
         "$HOME/.claude" \
+        "$HOME/.gemini" \
         "$HOME/.rustup" \
         "$HOME/.config" \
         "$HOME/Music/Ableton" \
