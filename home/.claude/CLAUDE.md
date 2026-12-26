@@ -24,7 +24,6 @@ Teammates live in ~/.claude/agents. Each one's model is set in its own file:
 | security   | Opus   | Security audit of a change or codebase area          |
 | patcher    | Sonnet | Routine multi-file edits and mechanical refactors    |
 | perf-scout | Sonnet | Profiling and latency investigation                  |
-| qa-engine  | Haiku  | Running builds and test suites, reporting raw output |
 
 For ad-hoc subagents with no definition, pick the cheapest model that fits:
 Haiku for search and mechanical work, Sonnet for routine edits, Opus when the
